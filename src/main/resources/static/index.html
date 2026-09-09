@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Team Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #C89B3C;
+            --gold-light: #F0E6C8;
+            --gold-dark: #785A28;
+            --blue: #0BC4E3;
+            --blue-dark: #0A1F3A;
+            --blue-team: #1A3A5C;
+            --red-team: #5C1A1A;
+            --red: #E84057;
+            --bg: #010A13;
+            --panel: #0A1428;
+            --border: #1E2D3E;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(12, 196, 227, 0.07) 0%, transparent 60%),
+                radial-gradient(ellipse at 0% 100%, rgba(200, 155, 60, 0.05) 0%, transparent 50%);
+            color: var(--gold-light);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* HEADER */
+        header {
+            width: 100%;
+            text-align: center;
+            padding: 32px 20px 24px;
+            position: relative;
+        }
+
+        header::after {
+            content: '';
+            display: block;
+            width: 320px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+            margin: 20px auto 0;
+        }
+
+        .logo {
+            width: 130px;
+            height: 130px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 18px rgba(200, 155, 60, 0.35));
+            margin-bottom: 4px;
+        }
+
+        .title-small {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            letter-spacing: 6px;
+            color: var(--blue);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: clamp(28px, 5vw, 52px);
+            font-weight: 900;
+            color: var(--gold);
+            text-shadow: 0 0 40px rgba(200, 155, 60, 0.4);
+            letter-spacing: 4px;
+        }
+
+        /* INPUT SECTION */
+        .reset-btn {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 9999;
+
+            padding: 6px 10px;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+
+            background: rgba(1, 10, 19, 0.55);
+            backdrop-filter: blur(6px);
+
+            border: 1px solid var(--border);
+            color: var(--gold-dark);
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+
+            opacity: 0.9;
+            transition: border-color 0.2s, color 0.2s, opacity 0.2s;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            opacity: 1;
+        }
+
+        .input-section {
+            width: 100%;
+            max-width: 700px;
+            padding: 32px 20px;
+            min-height: calc(100vh - 280px);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper label {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: var(--gold-dark);
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 4px;
+            padding-left: 2px;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-bottom: 1px solid var(--gold-dark);
+            color: var(--gold-light);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 10px 14px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+        }
+
+        .input-wrapper input:focus {
+            border-color: var(--gold);
+            background: #0E1E35;
+        }
+
+        .input-wrapper input::placeholder {
+            color: #3A4A5A;
+        }
+
+        /* BUTTON */
+        .generate-btn {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: color 0.3s;
+            clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+        }
+
+        .generate-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--gold);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+            z-index: 0;
+        }
+
+        .generate-btn:hover::before { transform: scaleX(1); }
+        .generate-btn:hover { color: var(--bg); }
+        .generate-btn span { position: relative; z-index: 1; }
+
+        /* DIVIDER */
+        .divider {
+            width: 100%;
+            max-width: 900px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), var(--gold-dark), var(--border), transparent);
+            margin: 8px 20px;
+        }
+
+        /* RESULTS */
+        #ergebnis {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px 20px 60px;
+            display: none;
+            min-height: calc(100vh - 180px);
+            scroll-margin-top: 0;
+        }
+
+        #ergebnis.visible { display: block; }
+
+        .result-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .result-header p {
+            font-size: 11px;
+            letter-spacing: 5px;
+            color: var(--blue);
+            text-transform: uppercase;
+        }
+
+        .result-header h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 22px;
+            color: var(--gold);
+            margin-top: 4px;
+        }
+
+        .teams-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .team-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .team-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+
+        .team-panel.blue::before { background: linear-gradient(90deg, transparent, var(--blue), transparent); }
+        .team-panel.red::before  { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+
+        .team-panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0.03;
+        }
+
+        .team-panel.blue::after { background: radial-gradient(ellipse at top left, var(--blue), transparent 70%); }
+        .team-panel.red::after  { background: radial-gradient(ellipse at top right, var(--red), transparent 70%); }
+
+        .team-title {
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .team-panel.blue .team-title { color: var(--blue); }
+        .team-panel.red  .team-title { color: var(--red); }
+
+        .role-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            opacity: 0;
+            transform: translateY(8px);
+            animation: fadeUp 0.4s forwards;
+        }
+
+        .role-row:last-child { border-bottom: none; }
+
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .role-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 40px;
+        }
+
+        .role-icon {
+            width: 28px;
+            height: 28px;
+            object-fit: contain;
+            filter: sepia(1) saturate(3) hue-rotate(5deg) brightness(0.75);
+            opacity: 0.9;
+        }
+
+        .role-name {
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gold-dark);
+        }
+
+        .player-name {
+            font-size: 17px;
+            font-weight: 600;
+            color: var(--gold-light);
+            text-align: right;
+        }
+
+        /* LOADING */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-family: 'Cinzel', serif;
+            color: var(--gold-dark);
+            letter-spacing: 4px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .loading.visible { display: block; }
+
+        @media (max-width: 600px) {
+            .input-grid { grid-template-columns: 1fr; }
+            .teams-wrapper { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <img src="Tessa_Logo.png" alt="Tessa Logo" class="logo">
+    <p class="title-small">League of Legends</p>
+    <h1>Team Generator</h1>
+</header>
+
+<section class="input-section">
+    <button class="reset-btn" onclick="resetSession()" type="button">Reset</button>
+
+    <div class="input-grid">
+        <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 3</label><input id="p3" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 4</label><input id="p4" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 5</label><input id="p5" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 6</label><input id="p6" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 7</label><input id="p7" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 8</label><input id="p8" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 9</label><input id="p9" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 10</label><input id="p10" placeholder="Name"></div>
+    </div>
+    <button class="generate-btn" onclick="generate()"><span>Teams generieren</span></button>
+</section>
+
+<div class="divider"></div>
+
+<div class="loading" id="loading">Generiere Teams...</div>
+
+<section id="ergebnis"></section>
+
+<script>
+    const roles = [
+        { name: "Toplane", icon: "/icons/top.png" },
+        { name: "Jungle",  icon: "/icons/jungle.png" },
+        { name: "Midlane", icon: "/icons/mid.png" },
+        { name: "ADC",     icon: "/icons/adc.png" },
+        { name: "Support", icon: "/icons/support.png" }
+    ];
+
+    function zeigeFormular() {
+        document.querySelector(".input-section").style.display = "block";
+        document.querySelector(".divider").style.display = "block";
+        document.getElementById("ergebnis").classList.remove("visible");
+        document.getElementById("ergebnis").style.display = "none";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function resetSession() {
+        await fetch("/reset", { method: "POST" });
+        alert("Session zurückgesetzt. Ab der nächsten Runde kann wieder jede Rolle vergeben werden.");
+    }
+
+    async function generate() {
+        const players = [];
+        for (let i = 1; i <= 10; i++) {
+            players.push(document.getElementById("p" + i).value.trim() || "Player " + i);
+        }
+
+        // Formular ausblenden, Ladetext zeigen
+        document.querySelector(".input-section").style.display = "none";
+        document.querySelector(".divider").style.display = "none";
+        document.getElementById("loading").classList.add("visible");
+        document.getElementById("ergebnis").classList.remove("visible");
+
+        const response = await fetch("/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(players)
+        });
+
+        const result = await response.json();
+        document.getElementById("loading").classList.remove("visible");
+
+        let blueRows = "";
+        let redRows  = "";
+
+        roles.forEach((role, idx) => {
+            const delay = idx * 0.1;
+            blueRows += `
+                <div class="role-row" style="animation-delay:${delay}s">
+                    <span class="role-label">
+                        <img class="role-icon" src="${role.icon}" alt="${role.name}" title="${role.name}">
+                        <span class="role-name">${role.name}</span>
+                    </span>
+                    <span class="player-name">${result[idx * 2]}</span>
+                </div>`;
+            redRows += `
+                <div class="role-row" style="animation-delay:${delay + 0.05}s">
+                    <span class="role-label">
+                        <img class="role-icon" src="${role.icon}" alt="${role.name}" title="${role.name}">
+                        <span class="role-name">${role.name}</span>
+                    </span>
+                    <span class="player-name">${result[idx * 2 + 1]}</span>
+                </div>`;
+        });
+
+        document.getElementById("ergebnis").innerHTML = `
+            <div class="result-header">
+                <p>Zufällige Zuteilung</p>
+                <h2>Die Teams stehen fest</h2>
+            </div>
+            <div class="teams-wrapper">
+                <div class="team-panel blue">
+                    <div class="team-title">🔷 Blue Side</div>
+                    ${blueRows}
+                </div>
+                <div class="team-panel red">
+                    <div class="team-title">🔴 Red Side</div>
+                    ${redRows}
+                </div>
+            </div>
+            <button class="generate-btn" onclick="zeigeFormular()" style="margin-top:28px">
+                <span>↩ Neue Runde</span>
+            </button>
+            `;
+
+
+        document.getElementById("ergebnis").style.display = "block";
+        document.getElementById("ergebnis").classList.add("visible");
+
+        // Nach unten scrollen damit nur das Ergebnis sichtbar ist
+        setTimeout(() => {
+            document.getElementById("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 100);
+    }
+</script>
+
+</body>
+</html>
