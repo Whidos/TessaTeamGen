@@ -24,8 +24,8 @@
         body {
             background-color: var(--bg);
             background-image:
-                radial-gradient(ellipse at 50% 0%, rgba(12, 196, 227, 0.07) 0%, transparent 60%),
-                radial-gradient(ellipse at 0% 100%, rgba(200, 155, 60, 0.05) 0%, transparent 50%);
+                    radial-gradient(ellipse at 50% 0%, rgba(12, 196, 227, 0.07) 0%, transparent 60%),
+                    radial-gradient(ellipse at 0% 100%, rgba(200, 155, 60, 0.05) 0%, transparent 50%);
             color: var(--gold-light);
             font-family: 'Rajdhani', sans-serif;
             min-height: 100vh;
@@ -344,6 +344,31 @@
             .input-grid { grid-template-columns: 1fr; }
             .teams-wrapper { grid-template-columns: 1fr; }
         }
+
+        /* GACHA OVERLAY */
+        .gacha-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .gacha-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .gacha-overlay video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
     </style>
 </head>
 <body>
@@ -378,6 +403,11 @@
 
 <section id="ergebnis"></section>
 
+<!-- Gacha Animation Overlay -->
+<div id="gachaOverlay" class="gacha-overlay">
+    <video id="gachaVideo" src="gacha.mp4" playsinline></video>
+</div>
+
 <script>
     const roles = [
         { name: "Toplane", icon: "/icons/top.png" },
@@ -406,20 +436,35 @@
             players.push(document.getElementById("p" + i).value.trim() || "Player " + i);
         }
 
-        // Formular ausblenden, Ladetext zeigen
-        document.querySelector(".input-section").style.display = "none";
-        document.querySelector(".divider").style.display = "none";
-        document.getElementById("loading").classList.add("visible");
-        document.getElementById("ergebnis").classList.remove("visible");
+        // Gacha-Video und API-Call gleichzeitig starten
+        const overlay = document.getElementById("gachaOverlay");
+        const video   = document.getElementById("gachaVideo");
+        overlay.classList.add("active");
+        video.currentTime = 0;
+        video.play();
 
-        const response = await fetch("/generate", {
+        // API-Call Promise
+        const apiPromise = fetch("/generate", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(players)
+        }).then(r => r.json());
+
+        // Video-Ende Promise
+        const videoPromise = new Promise(resolve => {
+            video.onended = resolve;
         });
 
-        const result = await response.json();
-        document.getElementById("loading").classList.remove("visible");
+        // Warten bis BEIDE fertig sind (Video UND API)
+        const [result] = await Promise.all([apiPromise, videoPromise]);
+
+        // Overlay ausblenden
+        overlay.classList.remove("active");
+
+        // Formular ausblenden
+        document.querySelector(".input-section").style.display = "none";
+        document.querySelector(".divider").style.display = "none";
+        document.getElementById("ergebnis").classList.remove("visible");
 
         let blueRows = "";
         let redRows  = "";
@@ -464,11 +509,9 @@
             </button>
             `;
 
-
         document.getElementById("ergebnis").style.display = "block";
         document.getElementById("ergebnis").classList.add("visible");
 
-        // Nach unten scrollen damit nur das Ergebnis sichtbar ist
         setTimeout(() => {
             document.getElementById("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
         }, 100);

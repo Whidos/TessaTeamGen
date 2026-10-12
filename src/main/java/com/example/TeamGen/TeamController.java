@@ -21,8 +21,6 @@ public class TeamController {
             throw new IllegalArgumentException("Expected exactly 10 players.");
         }
 
-        // Slots bleiben in deiner Frontend-Erwartung:
-        // 0/1=TOP, 2/3=JUNGLE, ...
         List<Role> slots = Arrays.asList(
                 Role.TOP, Role.TOP,
                 Role.JUNGLE, Role.JUNGLE,
@@ -48,7 +46,6 @@ public class TeamController {
     }
 
     private List<String> findRandomValidAssignment(List<String> players, List<Role> slots) {
-        // Wir arbeiten direkt auf der Spielerliste, aber randomisieren Kandidatenwahl pro Position.
         boolean[] used = new boolean[players.size()];
         String[] result = new String[players.size()];
 
@@ -64,7 +61,7 @@ public class TeamController {
 
         Role neededRole = slots.get(pos);
 
-        // Kandidatenliste für diese Position bauen und SHUFFLEN => Zufall!
+        // Kandidatenliste für diese Position bauen und shufflen
         List<Integer> candidates = new ArrayList<>();
         for (int i = 0; i < players.size(); i++) {
             if (!used[i]) candidates.add(i);
