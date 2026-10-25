@@ -31,13 +31,11 @@ public class TeamController {
 
         List<String> assignment = findRandomValidAssignment(players, slots);
 
-        // Fallback (sollte selten sein):
-        if (assignment == null) {
+        if (assignment.isEmpty()) {
             assignment = new ArrayList<>(players);
             Collections.shuffle(assignment, rand);
         }
 
-        // lastRole updaten
         for (int i = 0; i < assignment.size(); i++) {
             lastRoleByPlayer.put(assignment.get(i), slots.get(i));
         }
@@ -52,7 +50,7 @@ public class TeamController {
         if (backtrackRandom(0, players, slots, used, result)) {
             return Arrays.asList(result);
         }
-        return null;
+        return Collections.emptyList();
     }
 
     private boolean backtrackRandom(int pos, List<String> players, List<Role> slots,
@@ -61,7 +59,6 @@ public class TeamController {
 
         Role neededRole = slots.get(pos);
 
-        // Kandidatenliste für diese Position bauen und shufflen
         List<Integer> candidates = new ArrayList<>();
         for (int i = 0; i < players.size(); i++) {
             if (!used[i]) candidates.add(i);
@@ -72,7 +69,6 @@ public class TeamController {
             String player = players.get(idx);
             Role last = lastRoleByPlayer.get(player);
 
-            // Regel: nicht dieselbe Rolle wie letzte Runde
             if (last != null && last == neededRole) continue;
 
             used[idx] = true;
