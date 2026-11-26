@@ -1,5 +1,6 @@
 package com.example.TeamGen;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.hibernate.annotations.ColumnDefault;
 import java.time.Instant;
@@ -12,9 +13,16 @@ public class Profile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Anzeigename so, wie er beim ersten Mal eingegeben wurde. */
+    /** Anzeigename. Bei Profilen mit PUUID die aktuelle Riot-ID, die beim Lobby-Import nachgeführt wird. */
     @Column(nullable = false)
     private String name;
+
+    /**
+     * Feste Account-ID von Riot. Ändert sich nie, auch nicht bei einer Namensänderung.
+     * Nur gesetzt, wenn der Spieler einmal über den Lobby-Import kam; von Hand eingetippte Profile haben keine.
+     */
+    @Column(unique = true)
+    private String puuid;
 
     /** Normalisierter Name (klein geschrieben) – sorgt dafür, dass "Tessa" und "tessa" dasselbe Profil sind. */
     @Column(nullable = false, unique = true)
@@ -45,8 +53,13 @@ public class Profile {
     }
 
     public Profile(String name) {
+        this(name, null);
+    }
+
+    public Profile(String name, String puuid) {
         this.name = name;
         this.nameKey = keyOf(name);
+        this.puuid = puuid;
         this.createdAt = Instant.now();
     }
 
@@ -74,6 +87,10 @@ public class Profile {
         return Math.max(0, Elo.PLACEMENT_GAMES - getGamesPlayed());
     }
 
+    /** Nur intern für den Abgleich; wird nicht ans Frontend ausgeliefert. */
+    @JsonIgnore
+    public String getPuuid() { return puuid; }
+
     public boolean isInPlacements() { return getPlacementGamesLeft() > 0; }
 
     /** Zählt einen Sieg und gibt die tatsächliche LP-Änderung zurück. In den Placements doppelt. */
@@ -95,6 +112,16 @@ public class Profile {
         int before = elo;
         elo = Math.max(0, elo - lp);
         return elo - before;
+    }
+
+    /** Neuer Anzeigename, z. B. nach einer Änderung der Riot-ID. Statistik bleibt erhalten. */
+    public void rename(String newName) {
+        this.name = newName;
+        this.nameKey = keyOf(newName);
+    }
+
+    public void linkPuuid(String puuid) {
+        this.puuid = puuid;
     }
 
     /** Setzt die Statistik auf einen früheren Stand zurück (Beenden des Testmodus). */

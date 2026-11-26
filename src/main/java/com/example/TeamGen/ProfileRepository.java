@@ -8,5 +8,7 @@ public interface ProfileRepository extends JpaRepository<Profile, Long> {
 
     Optional<Profile> findByNameKey(String nameKey);
 
+    Optional<Profile> findByPuuid(String puuid);
+
     List<Profile> findAllByOrderByNameAsc();
 }
