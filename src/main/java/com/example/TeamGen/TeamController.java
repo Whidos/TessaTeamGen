@@ -103,15 +103,15 @@ public class TeamController {
     public record MatchResult(List<String> blue, List<String> red, String winner) {}
 
     @PostMapping("/result")
-    public void result(@RequestBody MatchResult match) {
+    public List<ProfileService.EloChange> result(@RequestBody MatchResult match) {
         if (match.blue() == null || match.red() == null || match.winner() == null) {
             throw new IllegalArgumentException("blue, red and winner are required.");
         }
-        switch (match.winner().trim().toUpperCase(Locale.ROOT)) {
+        return switch (match.winner().trim().toUpperCase(Locale.ROOT)) {
             case "BLUE" -> profileService.recordResult(match.blue(), match.red());
             case "RED" -> profileService.recordResult(match.red(), match.blue());
             default -> throw new IllegalArgumentException("winner must be BLUE or RED.");
-        }
+        };
     }
 
     public record TestMode(boolean active) {}

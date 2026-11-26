@@ -32,7 +32,7 @@ public class TestModeService {
         if (isActive()) return;
         Map<Long, TestModeState.Stats> snapshot = new HashMap<>();
         for (Profile p : profileRepository.findAll()) {
-            snapshot.put(p.getId(), new TestModeState.Stats(p.getWins(), p.getLosses()));
+            snapshot.put(p.getId(), new TestModeState.Stats(p.getWins(), p.getLosses(), p.getElo()));
         }
         testModeRepository.save(new TestModeState(snapshot));
     }
@@ -50,7 +50,7 @@ public class TestModeService {
             if (before == null) {
                 profileRepository.delete(p);
             } else {
-                p.restoreStats(before.getWins(), before.getLosses());
+                p.restoreStats(before.getWins(), before.getLosses(), before.getEloOr(Rank.START_ELO));
             }
         }
         testModeRepository.delete(state);
