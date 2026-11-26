@@ -160,6 +160,23 @@
             color: #3A4A5A;
         }
 
+        .input-wrapper input { padding-right: 56px; }
+
+        .new-badge {
+            position: absolute;
+            right: 10px;
+            bottom: 11px;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--blue);
+            border: 1px solid var(--blue);
+            background: rgba(11, 196, 227, 0.08);
+            pointer-events: none;
+        }
+
         /* BUTTON */
         .generate-btn {
             display: block;
@@ -383,17 +400,18 @@
     <button class="reset-btn" onclick="resetSession()" type="button">Reset</button>
 
     <div class="input-grid">
-        <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 3</label><input id="p3" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 4</label><input id="p4" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 5</label><input id="p5" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 6</label><input id="p6" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 7</label><input id="p7" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 8</label><input id="p8" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 9</label><input id="p9" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 10</label><input id="p10" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 3</label><input id="p3" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 4</label><input id="p4" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 5</label><input id="p5" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 6</label><input id="p6" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 7</label><input id="p7" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 8</label><input id="p8" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 9</label><input id="p9" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 10</label><input id="p10" placeholder="Name" list="profileNames" autocomplete="off"></div>
     </div>
+    <datalist id="profileNames"></datalist>
     <button class="generate-btn" onclick="generate()"><span>Teams generieren</span></button>
 </section>
 
@@ -424,6 +442,50 @@
         document.getElementById("ergebnis").style.display = "none";
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    // Namen (normalisiert) aller vorhandenen Profile – gleiche Regeln wie im Backend
+    let bekannteProfile = new Set();
+    const normalisiere = name => name.trim().toLowerCase();
+    const istPlatzhalter = name => /^player \d+$/i.test(name.trim());
+
+    function aktualisiereBadge(input) {
+        const name = input.value;
+        const istNeu = name.trim() !== "" && !istPlatzhalter(name)
+            && !bekannteProfile.has(normalisiere(name));
+        input.parentElement.querySelector(".new-badge").hidden = !istNeu;
+    }
+
+    function aktualisiereAlleBadges() {
+        document.querySelectorAll(".input-wrapper input").forEach(aktualisiereBadge);
+    }
+
+    document.querySelectorAll(".input-wrapper input").forEach(input => {
+        const badge = document.createElement("span");
+        badge.className = "new-badge";
+        badge.textContent = "New";
+        badge.title = "Für diesen Namen wird ein neues Profil angelegt";
+        badge.hidden = true;
+        input.after(badge);
+        input.addEventListener("input", () => aktualisiereBadge(input));
+    });
+
+    async function ladeProfile() {
+        try {
+            const profiles = await fetch("/profiles").then(r => r.json());
+            bekannteProfile = new Set(profiles.map(p => normalisiere(p.name)));
+            aktualisiereAlleBadges();
+            const list = document.getElementById("profileNames");
+            list.replaceChildren(...profiles.map(p => {
+                const opt = document.createElement("option");
+                opt.value = p.name;
+                return opt;
+            }));
+        } catch (e) {
+            console.warn("Profile konnten nicht geladen werden", e);
+        }
+    }
+
+    ladeProfile();
 
     async function resetSession() {
         await fetch("/reset", { method: "POST" });
@@ -457,6 +519,9 @@
 
         // Warten bis BEIDE fertig sind (Video UND API)
         const [result] = await Promise.all([apiPromise, videoPromise]);
+
+        // Neu angelegte Profile in die Vorschlagsliste übernehmen
+        ladeProfile();
 
         // Overlay ausblenden
         overlay.classList.remove("active");
