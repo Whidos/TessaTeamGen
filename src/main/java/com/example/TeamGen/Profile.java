@@ -124,7 +124,6 @@ public class Profile {
         this.puuid = puuid;
     }
 
-
     /** Setzt die Statistik auf einen früheren Stand zurück (Beenden des Testmodus). */
     public void restoreStats(int wins, int losses, int elo) {
         this.wins = wins;
