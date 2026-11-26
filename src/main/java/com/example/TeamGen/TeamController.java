@@ -8,6 +8,11 @@ public class TeamController {
 
     private final Map<String, Role> lastRoleByPlayer = new HashMap<>();
     private final Random rand = new Random();
+    private final ProfileService profileService;
+
+    public TeamController(ProfileService profileService) {
+        this.profileService = profileService;
+    }
 
     private enum Role { TOP, JUNGLE, MID, ADC, SUPPORT }
 
@@ -20,6 +25,8 @@ public class TeamController {
         if (players.size() != 10) {
             throw new IllegalArgumentException("Expected exactly 10 players.");
         }
+
+        profileService.ensureProfiles(players);
 
         List<Role> slots = Arrays.asList(
                 Role.TOP, Role.TOP,
@@ -81,6 +88,11 @@ public class TeamController {
         }
 
         return false;
+    }
+
+    @GetMapping("/profiles")
+    public List<Profile> profiles() {
+        return profileService.findAll();
     }
 
     @PostMapping("/reset")
