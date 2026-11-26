@@ -82,7 +82,7 @@
             position: fixed;
             top: 12px;
             left: 12px;
-            z-index: 9999;
+            z-index: 999;   /* unter dem Gacha-Overlay (1000) */
 
             padding: 6px 10px;
             font-size: 11px;
@@ -106,6 +106,150 @@
             border-color: var(--gold);
             color: var(--gold);
             opacity: 1;
+        }
+
+        .leaderboard-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 999;   /* unter dem Gacha-Overlay (1000) */
+
+            padding: 12px 22px;
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+
+            background: rgba(10, 20, 40, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            cursor: pointer;
+            box-shadow: 0 0 16px rgba(200, 155, 60, 0.25);
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+        }
+
+        .leaderboard-btn:hover {
+            background: var(--gold);
+            color: var(--bg);
+            box-shadow: 0 0 24px rgba(200, 155, 60, 0.5);
+        }
+
+        @media (max-width: 600px) {
+            .leaderboard-btn { padding: 9px 14px; font-size: 12px; letter-spacing: 2px; }
+        }
+
+        /* LEADERBOARD */
+        #leaderboard {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px 20px 60px;
+            display: none;
+            min-height: calc(100vh - 280px);
+        }
+
+        .lb-table-wrap {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            margin-bottom: 28px;
+        }
+
+        .lb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        .lb-table th {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold-dark);
+            text-align: right;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--gold-dark);
+            white-space: nowrap;
+        }
+
+        .lb-table th button {
+            all: inherit;
+            padding: 0;
+            border: none;
+            cursor: pointer;
+        }
+
+        .lb-table th button:hover,
+        .lb-table th[aria-sort] button { color: var(--gold); }
+
+        .lb-table th button::after {
+            content: '';
+            display: inline-block;
+            width: 1em;
+            text-align: center;
+        }
+
+        .lb-table th[aria-sort="ascending"] button::after { content: '▲'; }
+        .lb-table th[aria-sort="descending"] button::after { content: '▼'; }
+
+        .lb-table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+
+        .lb-table tr:last-child td { border-bottom: none; }
+        .lb-table th:first-child, .lb-table td:first-child { text-align: left; }
+        .lb-table td.rank { color: var(--gold-dark); width: 1%; }
+        .lb-table td.w { color: var(--blue); }
+        .lb-table td.l { color: var(--red); }
+        .lb-table td.elo { white-space: nowrap; }
+        .lb-table .lp { color: var(--gold-dark); font-weight: 400; }
+
+        /* Rangfarben (angelehnt an die LoL-Emblemfarben) */
+        .tier-iron     { color: #8E8580; }
+        .tier-bronze   { color: #B07A55; }
+        .tier-silver   { color: #AEB8C2; }
+        .tier-gold     { color: var(--gold); }
+        .tier-platinum { color: #4FB8A8; }
+        .tier-emerald  { color: #2FC27E; }
+        .tier-diamond  { color: #7F93FF; }
+        .tier-master   { color: #C066E8; }
+        .tier-grandmaster { color: #E5484D; }
+        .tier-challenger  { color: #F4D27A; text-shadow: 0 0 10px rgba(88, 200, 240, 0.55); }
+
+        /* LP-Änderung neben dem Spielernamen nach der Siegerauswahl */
+        .lp-change {
+            margin-left: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            animation: fadeUp 0.3s forwards;
+        }
+        .lp-change.plus  { color: #2FC27E; }
+        .lp-change.minus { color: var(--red); }
+        .placement-tag {
+            margin-left: 8px;
+            padding: 1px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--blue);
+            border: 1px solid rgba(11, 196, 227, 0.5);
+        }
+        .role-row .player-name { margin-left: auto; }
+
+        .lb-empty {
+            text-align: center;
+            padding: 40px;
+            color: var(--gold-dark);
+            letter-spacing: 2px;
         }
 
         .input-section {
@@ -160,6 +304,23 @@
             color: #3A4A5A;
         }
 
+        .input-wrapper input { padding-right: 56px; }
+
+        .new-badge {
+            position: absolute;
+            right: 10px;
+            bottom: 11px;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--blue);
+            border: 1px solid var(--blue);
+            background: rgba(11, 196, 227, 0.08);
+            pointer-events: none;
+        }
+
         /* BUTTON */
         .generate-btn {
             display: block;
@@ -195,6 +356,28 @@
         .generate-btn:hover { color: var(--bg); }
         .generate-btn span { position: relative; z-index: 1; }
 
+        /* WIN BUTTONS */
+        .win-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 28px;
+        }
+
+        .win-btn.blue { --team-color: var(--blue); }
+        .win-btn.red  { --team-color: var(--red); }
+        .win-btn { border-color: var(--team-color); color: var(--team-color); }
+        .win-btn::before { background: var(--team-color); }
+
+        .win-btn:disabled { cursor: default; opacity: 0.35; }
+        .win-btn:disabled:hover::before { transform: scaleX(0); }
+        .win-btn:disabled:hover { color: var(--team-color); }
+
+        .win-btn.chosen,
+        .win-btn.chosen:hover { opacity: 1; color: var(--bg); }
+        .win-btn.chosen::before,
+        .win-btn.chosen:hover::before { transform: scaleX(1); }
+
         /* DIVIDER */
         .divider {
             width: 100%;
@@ -211,10 +394,7 @@
             padding: 20px 20px 60px;
             display: none;
             min-height: calc(100vh - 180px);
-            scroll-margin-top: 0;
         }
-
-        #ergebnis.visible { display: block; }
 
         .result-header {
             text-align: center;
@@ -327,22 +507,142 @@
             text-align: right;
         }
 
-        /* LOADING */
-        .loading {
-            text-align: center;
-            padding: 40px;
-            font-family: 'Cinzel', serif;
-            color: var(--gold-dark);
-            letter-spacing: 4px;
-            font-size: 13px;
-            display: none;
-        }
-
-        .loading.visible { display: block; }
-
         @media (max-width: 600px) {
             .input-grid { grid-template-columns: 1fr; }
             .teams-wrapper { grid-template-columns: 1fr; }
+        }
+
+        /* SIMULATION (nur im Testmodus) */
+        .sim-panel {
+            display: none;
+            margin-top: 24px;
+            padding: 16px 18px;
+            border: 1px dashed var(--blue);
+            background: rgba(11, 196, 227, 0.04);
+        }
+        body.test-mode .sim-panel { display: block; }
+
+        .sim-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .sim-row label {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--blue);
+            margin-right: auto;
+        }
+
+        .sim-row input {
+            width: 90px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-bottom-color: var(--blue);
+            color: var(--gold-light);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            padding: 8px 10px;
+            text-align: right;
+            outline: none;
+        }
+        .sim-row input:focus { border-color: var(--blue); }
+
+        .sim-btn {
+            padding: 9px 18px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: var(--blue);
+            border: 1px solid var(--blue);
+            color: var(--bg);
+            cursor: pointer;
+        }
+        .sim-btn:hover { background: #3FD6EE; }
+        .sim-btn:disabled { cursor: wait; opacity: 0.6; }
+        .sim-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+        .sim-note {
+            margin-top: 8px;
+            font-size: 13px;
+            color: var(--gold-dark);
+        }
+
+        #simErgebnis:not(:empty) { margin-top: 16px; }
+        #simErgebnis .lb-table-wrap { margin-bottom: 0; }
+        #simErgebnis .sim-summary { font-size: 14px; margin-bottom: 8px; color: var(--gold-light); }
+        #simErgebnis .sim-error { font-size: 14px; color: var(--red); }
+        #simErgebnis td.lp-plus  { color: #2FC27E; }
+        #simErgebnis td.lp-minus { color: var(--red); }
+
+        /* TESTMODUS */
+        .testmode-bar {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 999;   /* unter dem Gacha-Overlay */
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .testmode-hint {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--blue);
+            background: rgba(1, 10, 19, 0.85);
+            padding: 6px 10px;
+            border-left: 2px solid var(--blue);
+        }
+
+        .testmode-btn {
+            padding: 9px 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: rgba(1, 10, 19, 0.7);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border);
+            color: var(--gold-dark);
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s, background 0.2s;
+        }
+
+        .testmode-btn:hover { border-color: var(--blue); color: var(--blue); }
+        .testmode-btn:disabled { cursor: wait; opacity: 0.6; }
+
+        body.test-mode .testmode-btn {
+            border-color: var(--blue);
+            color: var(--bg);
+            background: var(--blue);
+        }
+        body.test-mode .testmode-btn:hover { background: #3FD6EE; }
+
+        /* Gestrichelter Rahmen um das ganze Fenster, solange der Testmodus aktiv ist */
+        body.test-mode::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            border: 3px dashed var(--blue);
+            pointer-events: none;
+            z-index: 998;
+        }
+
+        .reset-btn:focus-visible,
+        .leaderboard-btn:focus-visible,
+        .testmode-btn:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            .testmode-bar { left: 16px; justify-content: flex-end; }
+            .testmode-hint { font-size: 12px; }
         }
 
         /* GACHA OVERLAY */
@@ -381,27 +681,68 @@
 
 <section class="input-section">
     <button class="reset-btn" onclick="resetSession()" type="button">Reset</button>
+    <!-- Liegt im Eingabebereich, damit er nur auf der Eingabeseite sichtbar ist -->
+    <button class="leaderboard-btn" onclick="zeigeLeaderboard()" type="button">🏆 Leaderboard</button>
 
     <div class="input-grid">
-        <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 3</label><input id="p3" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 4</label><input id="p4" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 5</label><input id="p5" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 6</label><input id="p6" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 7</label><input id="p7" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 8</label><input id="p8" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 9</label><input id="p9" placeholder="Name"></div>
-        <div class="input-wrapper"><label>Player 10</label><input id="p10" placeholder="Name"></div>
+        <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 3</label><input id="p3" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 4</label><input id="p4" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 5</label><input id="p5" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 6</label><input id="p6" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 7</label><input id="p7" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 8</label><input id="p8" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 9</label><input id="p9" placeholder="Name" list="profileNames" autocomplete="off"></div>
+        <div class="input-wrapper"><label>Player 10</label><input id="p10" placeholder="Name" list="profileNames" autocomplete="off"></div>
     </div>
+    <datalist id="profileNames"></datalist>
     <button class="generate-btn" onclick="generate()"><span>Teams generieren</span></button>
+
+    <!-- Nur im Testmodus sichtbar -->
+    <div class="sim-panel" id="simPanel">
+        <div class="sim-row">
+            <label for="simGames">Spiele simulieren</label>
+            <input type="number" id="simGames" min="1" max="1000" value="10" inputmode="numeric">
+            <button class="sim-btn" id="simBtn" onclick="simuliere()" type="button">Simulieren</button>
+        </div>
+        <p class="sim-note">Mit den eingetragenen Spielern. Teams werden wie gewohnt zugeteilt, der Sieger wird zufällig bestimmt.</p>
+        <div id="simErgebnis"></div>
+    </div>
 </section>
 
 <div class="divider"></div>
 
-<div class="loading" id="loading">Generiere Teams...</div>
-
 <section id="ergebnis"></section>
+
+<section id="leaderboard">
+    <div class="result-header">
+        <p>Statistik</p>
+        <h2>Leaderboard</h2>
+    </div>
+    <div class="lb-table-wrap">
+        <table class="lb-table">
+            <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col" data-key="name"><button type="button">Name</button></th>
+                <th scope="col" data-key="elo"><button type="button">Rank</button></th>
+                <th scope="col" data-key="wins"><button type="button">W</button></th>
+                <th scope="col" data-key="losses"><button type="button">L</button></th>
+                <th scope="col" data-key="winRate"><button type="button">Win%</button></th>
+                <th scope="col" data-key="games"><button type="button">Games played</button></th>
+            </tr>
+            </thead>
+            <tbody id="lbBody"></tbody>
+        </table>
+    </div>
+    <button class="generate-btn" onclick="schliesseLeaderboard()" type="button"><span>↩ Zurück</span></button>
+</section>
+
+<div class="testmode-bar">
+    <span class="testmode-hint" id="testmodeHint" hidden>Testmodus: Änderungen werden beim Beenden verworfen</span>
+    <button class="testmode-btn" id="testmodeBtn" onclick="toggleTestmodus()" type="button">Testmodus starten</button>
+</div>
 
 <!-- Gacha Animation Overlay -->
 <div id="gachaOverlay" class="gacha-overlay">
@@ -420,28 +761,388 @@
     function zeigeFormular() {
         document.querySelector(".input-section").style.display = "block";
         document.querySelector(".divider").style.display = "block";
-        document.getElementById("ergebnis").classList.remove("visible");
         document.getElementById("ergebnis").style.display = "none";
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    // Namen (normalisiert) aller vorhandenen Profile – gleiche Regeln wie im Backend
+    let bekannteProfile = new Set();
+    const normalisiere = name => name.trim().toLowerCase();
+    const istPlatzhalter = name => /^player \d+$/i.test(name.trim());
+
+    function aktualisiereBadge(input) {
+        const name = input.value;
+        const istNeu = name.trim() !== "" && !istPlatzhalter(name)
+            && !bekannteProfile.has(normalisiere(name));
+        input.parentElement.querySelector(".new-badge").hidden = !istNeu;
+    }
+
+    function aktualisiereAlleBadges() {
+        document.querySelectorAll(".input-wrapper input").forEach(aktualisiereBadge);
+    }
+
+    document.querySelectorAll(".input-wrapper input").forEach(input => {
+        const badge = document.createElement("span");
+        badge.className = "new-badge";
+        badge.textContent = "New";
+        badge.title = "Für diesen Namen wird ein neues Profil angelegt";
+        badge.hidden = true;
+        input.after(badge);
+        input.addEventListener("input", () => aktualisiereBadge(input));
+    });
+
+    async function ladeProfile() {
+        try {
+            const profiles = await fetch("/profiles").then(r => r.json());
+            bekannteProfile = new Set(profiles.map(p => normalisiere(p.name)));
+            aktualisiereAlleBadges();
+            const list = document.getElementById("profileNames");
+            list.replaceChildren(...profiles.map(p => {
+                const opt = document.createElement("option");
+                opt.value = p.name;
+                return opt;
+            }));
+        } catch (e) {
+            console.warn("Profile konnten nicht geladen werden", e);
+        }
+    }
+
+    ladeProfile();
+
+    // ---------- TESTMODUS ----------
+    let testmodusAktiv = false;
+
+    function zeigeTestmodus(aktiv) {
+        testmodusAktiv = aktiv;
+        document.body.classList.toggle("test-mode", aktiv);
+        document.getElementById("testmodeHint").hidden = !aktiv;
+        document.getElementById("testmodeBtn").textContent = aktiv ? "Testmodus beenden" : "Testmodus starten";
+    }
+
+    async function ladeTestmodus() {
+        try {
+            const { active } = await fetch("/test-mode").then(r => r.json());
+            zeigeTestmodus(active);
+        } catch (e) {
+            console.warn("Testmodus-Status konnte nicht geladen werden", e);
+        }
+    }
+
+    async function toggleTestmodus() {
+        const neu = !testmodusAktiv;
+        if (!neu && !confirm("Testmodus beenden?\n\nAlle im Testmodus angelegten Profile und eingetragenen Ergebnisse werden gelöscht.")) {
+            return;
+        }
+
+        const btn = document.getElementById("testmodeBtn");
+        btn.disabled = true;
+        try {
+            const res = await fetch("/test-mode", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ active: neu })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const { active } = await res.json();
+            zeigeTestmodus(active);
+
+            // Eine offene Runde gehört zum vorherigen Modus und darf nicht mehr gewertet werden
+            aktuelleTeams = null;
+            document.querySelectorAll(".win-btn").forEach(b => b.disabled = true);
+
+            document.getElementById("simErgebnis").innerHTML = "";
+            ladeProfile();
+            if (document.getElementById("leaderboard").style.display === "block") ladeLeaderboard();
+        } catch (e) {
+            console.warn("Testmodus konnte nicht umgeschaltet werden", e);
+            alert("Testmodus konnte nicht umgeschaltet werden. Läuft der Server?");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    ladeTestmodus();
+
+    // ---------- LEADERBOARD ----------
+    const lbAndereAnsichten = [".input-section", ".divider", "#ergebnis"];
+    let lbGespeicherteAnzeige = null;   // Sichtbarkeit der vorherigen Ansicht, um dorthin zurückzukehren
+    let lbDaten = [];
+    let lbSortierung = { key: "elo", dir: "desc" };
+    const PLACEMENT_SPIELE = 5;   // wie Elo.PLACEMENT_GAMES im Backend
+
+    async function zeigeLeaderboard() {
+        const lb = document.getElementById("leaderboard");
+        if (lb.style.display === "block") return;
+
+        lbGespeicherteAnzeige = lbAndereAnsichten.map(sel => {
+            const el = document.querySelector(sel);
+            const vorher = el.style.display;
+            el.style.display = "none";
+            return [el, vorher];
+        });
+        lb.style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        await ladeLeaderboard();
+    }
+
+    async function ladeLeaderboard() {
+        const body = document.getElementById("lbBody");
+        body.innerHTML = `<tr><td colspan="7" class="lb-empty">Lade...</td></tr>`;
+        try {
+            const profiles = await fetch("/profiles").then(r => {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.json();
+            });
+            lbDaten = profiles.map(p => {
+                const games = p.wins + p.losses;
+                return {
+                    name: p.name,
+                    wins: p.wins,
+                    losses: p.losses,
+                    games,
+                    winRate: games > 0 ? p.wins / games : null,
+                    elo: p.elo,
+                    rank: p.rank,
+                    placementGamesLeft: p.placementGamesLeft
+                };
+            });
+            rendereLeaderboard();
+        } catch (e) {
+            console.warn("Leaderboard konnte nicht geladen werden", e);
+            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Leaderboard konnte nicht geladen werden.</td></tr>`;
+        }
+    }
+
+    function schliesseLeaderboard() {
+        document.getElementById("leaderboard").style.display = "none";
+        (lbGespeicherteAnzeige || []).forEach(([el, vorher]) => el.style.display = vorher);
+        lbGespeicherteAnzeige = null;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function vergleiche(a, b, key) {
+        if (key === "name") return a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+        return a[key] - b[key];   // null-Werte sortiert rendereLeaderboard() vorher aus
+    }
+
+    function rendereLeaderboard() {
+        const { key, dir } = lbSortierung;
+        const faktor = dir === "asc" ? 1 : -1;
+        const sortiert = [...lbDaten].sort((a, b) => {
+            // Spieler ohne Spiele (Win% = null) landen immer unten
+            const nullA = a[key] === null, nullB = b[key] === null;
+            if (nullA !== nullB) return nullA ? 1 : -1;
+            return faktor * vergleiche(a, b, key)
+                || b.games - a.games
+                || vergleiche(a, b, "name");
+        });
+
+        document.querySelectorAll(".lb-table th[data-key]").forEach(th => {
+            if (th.dataset.key === key) th.setAttribute("aria-sort", dir === "asc" ? "ascending" : "descending");
+            else th.removeAttribute("aria-sort");
+        });
+
+        const body = document.getElementById("lbBody");
+        if (sortiert.length === 0) {
+            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
+            return;
+        }
+        body.replaceChildren(...sortiert.map((p, i) => {
+            const tr = document.createElement("tr");
+            const zellen = [
+                ["rank", i + 1],
+                ["", p.name],
+                ["elo", rangZelle(p)],
+                ["w", p.wins],
+                ["l", p.losses],
+                ["", p.winRate === null ? "–" : (p.winRate * 100).toFixed(1) + " %"],
+                ["", p.games]
+            ];
+            zellen.forEach(([cls, inhalt]) => {
+                const td = document.createElement("td");
+                if (cls) td.className = cls;
+                if (inhalt instanceof Node) td.appendChild(inhalt);
+                else td.textContent = inhalt;
+                tr.appendChild(td);
+            });
+            return tr;
+        }));
+    }
+
+    /** Rang als "Gold IV" (in der Farbe des Rangs) + "45 LP", in den Placements mit Fortschritt. */
+    function rangZelle(p) {
+        const rank = p.rank;
+        const frag = document.createDocumentFragment();
+        const tier = document.createElement("span");
+        tier.className = "tier tier-" + rank.tier.toLowerCase();
+        tier.textContent = rank.division ? rank.tier + " " + rank.division : rank.tier;
+        const lp = document.createElement("span");
+        lp.className = "lp";
+        lp.textContent = rank.lp + " LP";
+        frag.append(tier, " ", lp);
+        if (p.placementGamesLeft > 0) {
+            const tag = document.createElement("span");
+            tag.className = "placement-tag";
+            tag.textContent = `Placement ${PLACEMENT_SPIELE - p.placementGamesLeft}/${PLACEMENT_SPIELE}`;
+            tag.title = "Placement-Spiele: doppelte LP bei Siegen, kein LP-Verlust bei Niederlagen";
+            frag.append(tag);
+        }
+        return frag;
+    }
+
+    document.querySelectorAll(".lb-table th[data-key] button").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const key = btn.parentElement.dataset.key;
+            if (lbSortierung.key === key) {
+                lbSortierung.dir = lbSortierung.dir === "asc" ? "desc" : "asc";
+            } else {
+                // Name startet aufsteigend (A–Z), Zahlen absteigend (beste zuerst)
+                lbSortierung = { key, dir: key === "name" ? "asc" : "desc" };
+            }
+            rendereLeaderboard();
+        });
+    });
 
     async function resetSession() {
         await fetch("/reset", { method: "POST" });
         alert("Session zurückgesetzt. Ab der nächsten Runde kann wieder jede Rolle vergeben werden.");
     }
 
-    async function generate() {
+    // Teams der aktuell angezeigten Runde
+    let aktuelleTeams = null;
+
+    async function meldeSieger(winner, button) {
+        if (!aktuelleTeams) return;
+        const buttons = document.querySelectorAll(".win-btn");
+        buttons.forEach(b => b.disabled = true);
+
+        try {
+            const res = await fetch("/result", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...aktuelleTeams, winner })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const aenderungen = await res.json();
+            button.classList.add("chosen");
+            aktuelleTeams = null; // pro Runde nur ein Ergebnis
+            zeigeLpAenderungen(aenderungen);
+            ladeProfile();
+        } catch (e) {
+            console.warn("Ergebnis konnte nicht gespeichert werden", e);
+            alert("Ergebnis konnte nicht gespeichert werden.");
+            buttons.forEach(b => b.disabled = false);
+        }
+    }
+
+    /** Zeigt neben jedem Spieler im Ergebnis die LP-Änderung, z. B. "+18 LP" (Tooltip: neuer Rang). */
+    function zeigeLpAenderungen(aenderungen) {
+        const nachName = new Map(aenderungen.map(a => [normalisiere(a.name), a]));
+        document.querySelectorAll("#ergebnis .player-name").forEach(el => {
+            const a = nachName.get(normalisiere(el.textContent));
+            if (!a) return;   // Platzhalter ohne Profil
+            const span = document.createElement("span");
+            span.className = "lp-change " + (a.lpChange >= 0 ? "plus" : "minus");
+            span.textContent = (a.lpChange >= 0 ? "+" : "−") + Math.abs(a.lpChange) + " LP"
+                + (a.placement ? " (Placement)" : "");
+            span.title = a.rank.label;
+            el.after(span);
+        });
+    }
+
+    /** Die 10 eingetragenen Namen; leere Felder werden zum Platzhalter "Player N". */
+    function leseSpieler() {
         const players = [];
         for (let i = 1; i <= 10; i++) {
             players.push(document.getElementById("p" + i).value.trim() || "Player " + i);
         }
+        return players;
+    }
 
-        // Gacha-Video und API-Call gleichzeitig starten
+    // ---------- SIMULATION (nur im Testmodus) ----------
+    async function simuliere() {
+        const ausgabe = document.getElementById("simErgebnis");
+        const games = Number(document.getElementById("simGames").value);
+        if (!Number.isInteger(games) || games < 1 || games > 1000) {
+            ausgabe.innerHTML = `<p class="sim-error">Gib eine ganze Zahl zwischen 1 und 1000 ein.</p>`;
+            return;
+        }
+
+        const btn = document.getElementById("simBtn");
+        btn.disabled = true;
+        btn.textContent = "Simuliere...";
+        try {
+            const res = await fetch("/simulate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ players: leseSpieler(), games })
+            });
+            if (res.status === 409) throw new Error("Die Simulation geht nur im Testmodus.");
+            if (!res.ok) throw new Error("Simulation fehlgeschlagen (HTTP " + res.status + ").");
+            zeigeSimulation(await res.json());
+            ladeProfile();
+        } catch (e) {
+            console.warn("Simulation fehlgeschlagen", e);
+            ausgabe.innerHTML = "";
+            const p = document.createElement("p");
+            p.className = "sim-error";
+            p.textContent = e.message;
+            ausgabe.appendChild(p);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Simulieren";
+        }
+    }
+
+    function zeigeSimulation(ergebnis) {
+        const ausgabe = document.getElementById("simErgebnis");
+        ausgabe.innerHTML = "";
+
+        const summary = document.createElement("p");
+        summary.className = "sim-summary";
+        summary.textContent = ergebnis.players.length
+            ? `${ergebnis.games} ${ergebnis.games === 1 ? "Spiel" : "Spiele"} simuliert.`
+            : "Keine Profile beteiligt: Trag mindestens einen Namen ein.";
+        ausgabe.appendChild(summary);
+        if (!ergebnis.players.length) return;
+
+        const wrap = document.createElement("div");
+        wrap.className = "lb-table-wrap";
+        const table = document.createElement("table");
+        table.className = "lb-table";
+        table.innerHTML = `<thead><tr><th scope="col">Name</th><th scope="col">Rank</th>
+            <th scope="col">W</th><th scope="col">L</th><th scope="col">LP</th></tr></thead>`;
+        const tbody = document.createElement("tbody");
+        ergebnis.players.forEach(p => {
+            const tr = document.createElement("tr");
+            const lp = (p.lpChange >= 0 ? "+" : "−") + Math.abs(p.lpChange);
+            [["", p.name], ["elo", rangZelle(p)], ["w", p.wins], ["l", p.losses],
+             [p.lpChange >= 0 ? "lp-plus" : "lp-minus", lp]].forEach(([cls, inhalt]) => {
+                const td = document.createElement("td");
+                if (cls) td.className = cls;
+                if (inhalt instanceof Node) td.appendChild(inhalt);
+                else td.textContent = inhalt;
+                tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        ausgabe.appendChild(wrap);
+    }
+
+    async function generate() {
+        const players = leseSpieler();
+
+        // Gacha-Video und API-Call gleichzeitig starten – im Testmodus ohne Video
+        const mitAnimation = !testmodusAktiv;
         const overlay = document.getElementById("gachaOverlay");
         const video   = document.getElementById("gachaVideo");
-        overlay.classList.add("active");
-        video.currentTime = 0;
-        video.play();
+        if (mitAnimation) {
+            overlay.classList.add("active");
+            video.currentTime = 0;
+            video.play();
+        }
 
         // API-Call Promise
         const apiPromise = fetch("/generate", {
@@ -450,13 +1151,16 @@
             body: JSON.stringify(players)
         }).then(r => r.json());
 
-        // Video-Ende Promise
-        const videoPromise = new Promise(resolve => {
-            video.onended = resolve;
-        });
+        // Video-Ende Promise (ohne Animation sofort erfüllt)
+        const videoPromise = mitAnimation
+            ? new Promise(resolve => { video.onended = resolve; })
+            : Promise.resolve();
 
         // Warten bis BEIDE fertig sind (Video UND API)
         const [result] = await Promise.all([apiPromise, videoPromise]);
+
+        // Neu angelegte Profile in die Vorschlagsliste übernehmen
+        ladeProfile();
 
         // Overlay ausblenden
         overlay.classList.remove("active");
@@ -464,7 +1168,12 @@
         // Formular ausblenden
         document.querySelector(".input-section").style.display = "none";
         document.querySelector(".divider").style.display = "none";
-        document.getElementById("ergebnis").classList.remove("visible");
+
+        // Teams für die Sieger-Auswahl merken (gerade Indizes = Blue, ungerade = Red)
+        aktuelleTeams = {
+            blue: result.filter((_, i) => i % 2 === 0),
+            red:  result.filter((_, i) => i % 2 === 1)
+        };
 
         let blueRows = "";
         let redRows  = "";
@@ -504,13 +1213,16 @@
                     ${redRows}
                 </div>
             </div>
-            <button class="generate-btn" onclick="zeigeFormular()" style="margin-top:28px">
+            <div class="win-buttons">
+                <button class="generate-btn win-btn blue" onclick="meldeSieger('BLUE', this)"><span>Blue Win</span></button>
+                <button class="generate-btn win-btn red" onclick="meldeSieger('RED', this)"><span>Red Win</span></button>
+            </div>
+            <button class="generate-btn" onclick="zeigeFormular()" style="margin-top:16px">
                 <span>↩ Neue Runde</span>
             </button>
             `;
 
         document.getElementById("ergebnis").style.display = "block";
-        document.getElementById("ergebnis").classList.add("visible");
 
         setTimeout(() => {
             document.getElementById("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
