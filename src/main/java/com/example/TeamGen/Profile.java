@@ -36,6 +36,10 @@ public class Profile {
     @Column(nullable = false)
     private int elo = Rank.START_ELO;
 
+    /** Von {@link ProfileService#assignApexTiers} gesetzt; nicht in der Datenbank. */
+    @Transient
+    private String apexTier;
+
     protected Profile() {
         // für JPA
     }
@@ -56,7 +60,13 @@ public class Profile {
     public int getWins() { return wins; }
     public int getLosses() { return losses; }
     public int getElo() { return elo; }
-    public Rank getRank() { return Rank.of(elo); }
+    public Rank getRank() {
+        Rank rank = Rank.of(elo);
+        return apexTier != null ? rank.asApex(apexTier) : rank;
+    }
+
+    /** Grandmaster/Challenger oder {@code null}. Hängt von der Platzierung ab, wird daher nicht gespeichert. */
+    void setApexTier(String apexTier) { this.apexTier = apexTier; }
     public int getGamesPlayed() { return wins + losses; }
 
     /** Noch ausstehende Placement-Spiele (0 = Placements abgeschlossen). */

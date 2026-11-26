@@ -49,16 +49,47 @@ public class ProfileService {
         List<Profile> loserProfiles = profilesOf(losers);
         int lp = Elo.change(averageElo(winnerProfiles), averageElo(loserProfiles));
 
-        List<EloChange> changes = new ArrayList<>();
+        Map<Profile, int[]> recorded = new LinkedHashMap<>();   // Profil → {lpChange, placement ? 1 : 0}
         for (Profile p : winnerProfiles) {
             boolean placement = p.isInPlacements();
-            changes.add(new EloChange(p.getName(), p.recordWin(lp), p.getElo(), p.getRank(), placement));
+            recorded.put(p, new int[] { p.recordWin(lp), placement ? 1 : 0 });
         }
         for (Profile p : loserProfiles) {
             boolean placement = p.isInPlacements();
-            changes.add(new EloChange(p.getName(), p.recordLoss(lp), p.getElo(), p.getRank(), placement));
+            recorded.put(p, new int[] { p.recordLoss(lp), placement ? 1 : 0 });
         }
+
+        // Grandmaster/Challenger erst nach dem Spiel vergeben – die Platzierung kann sich geändert haben
+        assignApexTiers(repository.findAll());
+
+        List<EloChange> changes = new ArrayList<>();
+        recorded.forEach((p, r) ->
+                changes.add(new EloChange(p.getName(), r[0], p.getElo(), p.getRank(), r[1] == 1)));
         return changes;
+    }
+
+    /** Anzahl der Plätze, die Grandmaster werden können (Platz 1 kann zusätzlich Challenger werden). */
+    static final int APEX_SLOTS = 3;
+
+    /**
+     * Vergibt Grandmaster und Challenger nach der Platzierung (Elo, bei Gleichstand mehr Spiele, dann Name):
+     * Platz 1 wird Challenger ab 100 Master-LP, sonst Grandmaster ab 50 Master-LP;
+     * Plätze 2 und 3 werden Grandmaster ab 50 Master-LP. Alle anderen bleiben bei ihrem Rang nach Elo.
+     */
+    static void assignApexTiers(Collection<Profile> profiles) {
+        List<Profile> sorted = new ArrayList<>(profiles);
+        sorted.sort(Comparator.comparingInt(Profile::getElo).reversed()
+                .thenComparing(Comparator.comparingInt(Profile::getGamesPlayed).reversed())
+                .thenComparing(p -> Profile.keyOf(p.getName())));
+
+        for (int i = 0; i < sorted.size(); i++) {
+            Profile p = sorted.get(i);
+            int masterLp = p.getElo() - Rank.MASTER_ELO;
+            String apex = null;
+            if (i == 0 && masterLp >= Rank.CHALLENGER_MIN_LP) apex = Rank.CHALLENGER;
+            else if (i < APEX_SLOTS && masterLp >= Rank.GRANDMASTER_MIN_LP) apex = Rank.GRANDMASTER;
+            p.setApexTier(apex);
+        }
     }
 
     /** Elo-Schnitt eines Teams; ein Team ganz ohne Profile zählt als Gold IV. */
@@ -80,7 +111,10 @@ public class ProfileService {
         return new ArrayList<>(result.values());
     }
 
+    /** Alle Profile (nach Name), mit Grandmaster/Challenger nach aktueller Platzierung. */
     public List<Profile> findAll() {
-        return repository.findAllByOrderByNameAsc();
+        List<Profile> all = repository.findAllByOrderByNameAsc();
+        assignApexTiers(all);
+        return all;
     }
 }
