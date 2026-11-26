@@ -78,8 +78,7 @@
         }
 
         /* INPUT SECTION */
-        .reset-btn,
-        .leaderboard-btn {
+        .reset-btn {
             position: fixed;
             top: 12px;
             left: 12px;
@@ -103,14 +102,44 @@
             transition: border-color 0.2s, color 0.2s, opacity 0.2s;
         }
 
-        .reset-btn:hover,
-        .leaderboard-btn:hover {
+        .reset-btn:hover {
             border-color: var(--gold);
             color: var(--gold);
             opacity: 1;
         }
 
-        .leaderboard-btn { left: auto; right: 12px; }
+        .leaderboard-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            z-index: 9999;
+
+            padding: 12px 22px;
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+
+            background: rgba(10, 20, 40, 0.85);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            cursor: pointer;
+            box-shadow: 0 0 16px rgba(200, 155, 60, 0.25);
+            clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+            transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+        }
+
+        .leaderboard-btn:hover {
+            background: var(--gold);
+            color: var(--bg);
+            box-shadow: 0 0 24px rgba(200, 155, 60, 0.5);
+        }
+
+        @media (max-width: 600px) {
+            .leaderboard-btn { padding: 9px 14px; font-size: 12px; letter-spacing: 2px; }
+        }
 
         /* LEADERBOARD */
         #leaderboard {
@@ -464,6 +493,72 @@
             .teams-wrapper { grid-template-columns: 1fr; }
         }
 
+        /* TESTMODUS */
+        .testmode-bar {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 999;   /* unter dem Gacha-Overlay */
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .testmode-hint {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--blue);
+            background: rgba(1, 10, 19, 0.85);
+            padding: 6px 10px;
+            border-left: 2px solid var(--blue);
+        }
+
+        .testmode-btn {
+            padding: 9px 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: rgba(1, 10, 19, 0.7);
+            backdrop-filter: blur(6px);
+            border: 1px solid var(--border);
+            color: var(--gold-dark);
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s, background 0.2s;
+        }
+
+        .testmode-btn:hover { border-color: var(--blue); color: var(--blue); }
+        .testmode-btn:disabled { cursor: wait; opacity: 0.6; }
+
+        body.test-mode .testmode-btn {
+            border-color: var(--blue);
+            color: var(--bg);
+            background: var(--blue);
+        }
+        body.test-mode .testmode-btn:hover { background: #3FD6EE; }
+
+        /* Gestrichelter Rahmen um das ganze Fenster, solange der Testmodus aktiv ist */
+        body.test-mode::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            border: 3px dashed var(--blue);
+            pointer-events: none;
+            z-index: 998;
+        }
+
+        .reset-btn:focus-visible,
+        .leaderboard-btn:focus-visible,
+        .testmode-btn:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 600px) {
+            .testmode-bar { left: 16px; justify-content: flex-end; }
+            .testmode-hint { font-size: 12px; }
+        }
+
         /* GACHA OVERLAY */
         .gacha-overlay {
             position: fixed;
@@ -500,6 +595,8 @@
 
 <section class="input-section">
     <button class="reset-btn" onclick="resetSession()" type="button">Reset</button>
+    <!-- Liegt im Eingabebereich, damit er nur auf der Eingabeseite sichtbar ist -->
+    <button class="leaderboard-btn" onclick="zeigeLeaderboard()" type="button">🏆 Leaderboard</button>
 
     <div class="input-grid">
         <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name" list="profileNames" autocomplete="off"></div>
@@ -523,8 +620,6 @@
 
 <section id="ergebnis"></section>
 
-<button class="leaderboard-btn" onclick="zeigeLeaderboard()" type="button">Leaderboard</button>
-
 <section id="leaderboard">
     <div class="result-header">
         <p>Statistik</p>
@@ -547,6 +642,11 @@
     </div>
     <button class="generate-btn" onclick="schliesseLeaderboard()" type="button"><span>↩ Zurück</span></button>
 </section>
+
+<div class="testmode-bar">
+    <span class="testmode-hint" id="testmodeHint" hidden>Testmodus: Änderungen werden beim Beenden verworfen</span>
+    <button class="testmode-btn" id="testmodeBtn" onclick="toggleTestmodus()" type="button">Testmodus starten</button>
+</div>
 
 <!-- Gacha Animation Overlay -->
 <div id="gachaOverlay" class="gacha-overlay">
@@ -614,6 +714,59 @@
 
     ladeProfile();
 
+    // ---------- TESTMODUS ----------
+    let testmodusAktiv = false;
+
+    function zeigeTestmodus(aktiv) {
+        testmodusAktiv = aktiv;
+        document.body.classList.toggle("test-mode", aktiv);
+        document.getElementById("testmodeHint").hidden = !aktiv;
+        document.getElementById("testmodeBtn").textContent = aktiv ? "Testmodus beenden" : "Testmodus starten";
+    }
+
+    async function ladeTestmodus() {
+        try {
+            const { active } = await fetch("/test-mode").then(r => r.json());
+            zeigeTestmodus(active);
+        } catch (e) {
+            console.warn("Testmodus-Status konnte nicht geladen werden", e);
+        }
+    }
+
+    async function toggleTestmodus() {
+        const neu = !testmodusAktiv;
+        if (!neu && !confirm("Testmodus beenden?\n\nAlle im Testmodus angelegten Profile und eingetragenen Ergebnisse werden gelöscht.")) {
+            return;
+        }
+
+        const btn = document.getElementById("testmodeBtn");
+        btn.disabled = true;
+        try {
+            const res = await fetch("/test-mode", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ active: neu })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const { active } = await res.json();
+            zeigeTestmodus(active);
+
+            // Eine offene Runde gehört zum vorherigen Modus und darf nicht mehr gewertet werden
+            aktuelleTeams = null;
+            document.querySelectorAll(".win-btn").forEach(b => b.disabled = true);
+
+            ladeProfile();
+            if (document.getElementById("leaderboard").style.display === "block") ladeLeaderboard();
+        } catch (e) {
+            console.warn("Testmodus konnte nicht umgeschaltet werden", e);
+            alert("Testmodus konnte nicht umgeschaltet werden. Läuft der Server?");
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    ladeTestmodus();
+
     // ---------- LEADERBOARD ----------
     const lbAndereAnsichten = [".input-section", ".divider", "#ergebnis"];
     let lbGespeicherteAnzeige = null;   // Sichtbarkeit der vorherigen Ansicht, um dorthin zurückzukehren
@@ -632,7 +785,10 @@
         });
         lb.style.display = "block";
         window.scrollTo({ top: 0, behavior: "smooth" });
+        await ladeLeaderboard();
+    }
 
+    async function ladeLeaderboard() {
         const body = document.getElementById("lbBody");
         body.innerHTML = `<tr><td colspan="6" class="lb-empty">Lade...</td></tr>`;
         try {
@@ -764,12 +920,15 @@
             players.push(document.getElementById("p" + i).value.trim() || "Player " + i);
         }
 
-        // Gacha-Video und API-Call gleichzeitig starten
+        // Gacha-Video und API-Call gleichzeitig starten – im Testmodus ohne Video
+        const mitAnimation = !testmodusAktiv;
         const overlay = document.getElementById("gachaOverlay");
         const video   = document.getElementById("gachaVideo");
-        overlay.classList.add("active");
-        video.currentTime = 0;
-        video.play();
+        if (mitAnimation) {
+            overlay.classList.add("active");
+            video.currentTime = 0;
+            video.play();
+        }
 
         // API-Call Promise
         const apiPromise = fetch("/generate", {
@@ -778,10 +937,10 @@
             body: JSON.stringify(players)
         }).then(r => r.json());
 
-        // Video-Ende Promise
-        const videoPromise = new Promise(resolve => {
-            video.onended = resolve;
-        });
+        // Video-Ende Promise (ohne Animation sofort erfüllt)
+        const videoPromise = mitAnimation
+            ? new Promise(resolve => { video.onended = resolve; })
+            : Promise.resolve();
 
         // Warten bis BEIDE fertig sind (Video UND API)
         const [result] = await Promise.all([apiPromise, videoPromise]);

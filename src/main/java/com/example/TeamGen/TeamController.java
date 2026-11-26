@@ -9,9 +9,14 @@ public class TeamController {
     private final Map<String, Role> lastRoleByPlayer = new HashMap<>();
     private final Random rand = new Random();
     private final ProfileService profileService;
+    private final TestModeService testModeService;
 
-    public TeamController(ProfileService profileService) {
+    /** Rollen-Historie zum Start des Testmodus (liegt nur im Speicher, wie die Historie selbst). */
+    private Map<String, Role> lastRoleSnapshot;
+
+    public TeamController(ProfileService profileService, TestModeService testModeService) {
         this.profileService = profileService;
+        this.testModeService = testModeService;
     }
 
     private enum Role { TOP, JUNGLE, MID, ADC, SUPPORT }
@@ -107,6 +112,29 @@ public class TeamController {
             case "RED" -> profileService.recordResult(match.red(), match.blue());
             default -> throw new IllegalArgumentException("winner must be BLUE or RED.");
         }
+    }
+
+    public record TestMode(boolean active) {}
+
+    @GetMapping("/test-mode")
+    public TestMode testMode() {
+        return new TestMode(testModeService.isActive());
+    }
+
+    /** Startet ({"active": true}) oder beendet ({"active": false}) den Testmodus. */
+    @PostMapping("/test-mode")
+    public synchronized TestMode setTestMode(@RequestBody TestMode request) {
+        boolean wasActive = testModeService.isActive();
+        if (request.active() && !wasActive) {
+            testModeService.activate();
+            lastRoleSnapshot = new HashMap<>(lastRoleByPlayer);
+        } else if (!request.active() && wasActive) {
+            testModeService.deactivate();
+            lastRoleByPlayer.clear();
+            if (lastRoleSnapshot != null) lastRoleByPlayer.putAll(lastRoleSnapshot);
+            lastRoleSnapshot = null;
+        }
+        return testMode();
     }
 
     @PostMapping("/reset")

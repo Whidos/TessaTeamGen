@@ -53,4 +53,10 @@ public class Profile {
 
     public void recordWin() { wins++; }
     public void recordLoss() { losses++; }
+
+    /** Setzt die Statistik auf einen früheren Stand zurück (Beenden des Testmodus). */
+    public void restoreStats(int wins, int losses) {
+        this.wins = wins;
+        this.losses = losses;
+    }
 }
