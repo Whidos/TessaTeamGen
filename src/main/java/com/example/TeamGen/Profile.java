@@ -126,14 +126,6 @@ public class Profile {
         this.puuid = puuid;
     }
 
-    /** Übernimmt Siege und Niederlagen eines anderen Profils desselben Spielers. */
-    public void absorb(Profile other) {
-        this.wins += other.wins;
-        this.losses += other.losses;
-        if (other.createdAt != null && other.createdAt.isBefore(this.createdAt)) {
-            this.createdAt = other.createdAt;
-        }
-    }
 
     /** Setzt die Statistik auf einen früheren Stand zurück (Beenden des Testmodus). */
     public void restoreStats(int wins, int losses, int elo) {

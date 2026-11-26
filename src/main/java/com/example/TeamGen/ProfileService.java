@@ -13,11 +13,9 @@ public class ProfileService {
     private static final Pattern PLACEHOLDER = Pattern.compile("(?i)player \\d+");
 
     private final ProfileRepository repository;
-    private final TestModeService testModeService;
 
-    public ProfileService(ProfileRepository repository, TestModeService testModeService) {
+    public ProfileService(ProfileRepository repository) {
         this.repository = repository;
-        this.testModeService = testModeService;
     }
 
     /** Ein Spieler aus der Lobby: feste Account-ID und aktuelle Riot-ID ({@code Name#Tag}). */
@@ -27,8 +25,8 @@ public class ProfileService {
      * Gleicht die Lobby-Spieler mit den Profilen ab und liefert für jeden den Namen, unter dem sein Profil
      * jetzt geführt wird. Die PUUID ist dabei maßgeblich, damit eine geänderte Riot-ID kein neues Profil erzeugt:
      * <ul>
-     *     <li>Profil mit dieser PUUID vorhanden → bei Bedarf auf die aktuelle Riot-ID umbenennen.
-     *         Gibt es unter dem neuen Namen schon ein von Hand angelegtes Profil, werden beide zusammengeführt.</li>
+     *     <li>Profil mit dieser PUUID vorhanden → bei Bedarf auf die aktuelle Riot-ID umbenennen (nur der Name ändert
+     *         sich). Trägt ein anderes Profil diesen Namen schon, wird es zur Seite geschoben, nie zusammengelegt.</li>
      *     <li>Sonst Profil mit genau dieser Riot-ID vorhanden → PUUID daran hängen.</li>
      *     <li>Sonst neues Profil mit PUUID anlegen.</li>
      * </ul>
@@ -47,22 +45,10 @@ public class ProfileService {
         Optional<Profile> byName = repository.findByNameKey(Profile.keyOf(riotId));
 
         if (byPuuid.isPresent()) {
+            // Bekannter Account: nur den Namen auf die aktuelle Riot-ID nachführen, Statistik bleibt unverändert
             Profile profile = byPuuid.get();
-            Profile nameHolder = byName.filter(other -> !other.getId().equals(profile.getId())).orElse(null);
-            if (nameHolder != null) {
-                if (nameHolder.getPuuid() != null) {
-                    // Name gehörte zuletzt einem anderen Account, der sich inzwischen umbenannt hat
-                    moveAside(nameHolder);
-                } else if (testModeService.isActive()) {
-                    // Zusammenführen löscht ein Profil, das der Testmodus beim Beenden nicht wiederherstellen kann.
-                    // Deshalb vorerst unter dem alten Namen weiterspielen; zusammengeführt wird nach dem Testmodus.
-                    return profile;
-                } else {
-                    profile.absorb(nameHolder);
-                    repository.delete(nameHolder);
-                    repository.flush();   // Name freigeben, bevor er unten neu vergeben wird
-                }
-            }
+            byName.filter(other -> !other.getId().equals(profile.getId()))
+                    .ifPresent(this::moveAside);   // neuen Namen freimachen, falls ein anderes Profil ihn trägt
             if (!profile.getName().equals(riotId)) profile.rename(riotId);
             return profile;
         }
@@ -82,12 +68,19 @@ public class ProfileService {
     }
 
     /**
-     * Gibt den Namen eines Profils frei, dessen Account sich umbenannt hat und dessen alter Name jetzt
-     * von jemand anderem benutzt wird. Sein richtiger neuer Name wird beim nächsten Lobby-Import eingetragen.
+     * Gibt den Namen eines Profils frei, weil ein anderer Account ihn jetzt als Riot-ID trägt.
+     * Das Profil behält seine Statistik und bekommt einen eindeutigen Zusatz:
+     * <ul>
+     *     <li>mit PUUID: Der Account hat sich umbenannt; der richtige neue Name kommt beim nächsten Lobby-Import.</li>
+     *     <li>ohne PUUID: Von Hand eingetipptes Profil; es wird nicht mit dem Account zusammengelegt.</li>
+     * </ul>
      */
-    private void moveAside(Profile stale) {
-        stale.rename(stale.getName() + " (alt " + stale.getPuuid().substring(0, Math.min(8, stale.getPuuid().length())) + ")");
-        repository.flush();
+    private void moveAside(Profile holder) {
+        String suffix = holder.getPuuid() != null
+                ? "alt " + holder.getPuuid().substring(0, Math.min(8, holder.getPuuid().length()))
+                : "manuell " + holder.getId();
+        holder.rename(holder.getName() + " (" + suffix + ")");
+        repository.flush();   // Name freigeben, bevor er neu vergeben wird
     }
 
     /** Legt für jeden Namen, der noch kein Profil hat, ein neues Profil an. */

@@ -33,8 +33,7 @@ class ProfileSyncTest {
 
     private Profile withStats(String name, String puuid, int wins, int losses) {
         Profile p = new Profile(name, puuid);
-        for (int i = 0; i < wins; i++) p.recordWin();
-        for (int i = 0; i < losses; i++) p.recordLoss();
+        p.restoreStats(wins, losses, Rank.START_ELO);
         return repository.save(p);
     }
 
@@ -69,33 +68,40 @@ class ProfileSyncTest {
     }
 
     @Test
-    void renameOntoHandTypedProfileMergesStats() {
+    void renameOntoHandTypedProfileOnlyRenamesNeverMerges() {
         withStats("Matze#DGRD", "puuid-1", 5, 2);
-        withStats("Matthias#EUW", null, 1, 3);   // vorher von Hand eingetippt
+        Profile handTyped = withStats("Matthias#EUW", null, 1, 3);   // vorher von Hand eingetippt
 
         assertEquals(List.of("Matthias#EUW"), sync("puuid-1", "Matthias#EUW"));
 
-        assertEquals(1, repository.count());
+        // Der Account hat nur seinen Namen geändert, die Statistik ist unverändert
+        assertEquals(2, repository.count());
         Profile p = repository.findByPuuid("puuid-1").orElseThrow();
         assertEquals("Matthias#EUW", p.getName());
-        assertEquals(6, p.getWins());
-        assertEquals(5, p.getLosses());
+        assertEquals(5, p.getWins());
+        assertEquals(2, p.getLosses());
+
+        // Das handgetippte Profil bleibt mit eigener Statistik erhalten, nur unter einem anderen Namen
+        Profile aside = repository.findById(handTyped.getId()).orElseThrow();
+        assertEquals("Matthias#EUW (manuell " + handTyped.getId() + ")", aside.getName());
+        assertEquals(1, aside.getWins());
+        assertEquals(3, aside.getLosses());
+        assertNull(aside.getPuuid());
     }
 
     @Test
-    void noMergeWhileTestModeIsActive() {
-        withStats("Matze#DGRD", "puuid-1", 5, 2);
-        withStats("Matthias#EUW", null, 1, 3);
+    void renameWorksInTestModeAndSurvivesItsEnd() {
+        Profile p = withStats("Matze#DGRD", "puuid-1", 5, 2);
         testModeService.activate();
 
-        // Bleibt unter dem alten Namen, damit seine Statistik beim richtigen Profil landet
-        assertEquals(List.of("Matze#DGRD"), sync("puuid-1", "Matthias#EUW"));
-        assertEquals(2, repository.count());
-
-        testModeService.deactivate();
         assertEquals(List.of("Matthias#EUW"), sync("puuid-1", "Matthias#EUW"));
+        testModeService.deactivate();
+
+        // Die Riot-ID ist echt und bleibt; das Profil wird nicht gelöscht, weil es vor dem Testmodus existierte
+        Profile after = repository.findById(p.getId()).orElseThrow();
+        assertEquals("Matthias#EUW", after.getName());
+        assertEquals(5, after.getWins());
         assertEquals(1, repository.count());
-        assertEquals(6, repository.findByPuuid("puuid-1").orElseThrow().getWins());
     }
 
     @Test
