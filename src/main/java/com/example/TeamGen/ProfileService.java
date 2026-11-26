@@ -36,6 +36,28 @@ public class ProfileService {
         }
     }
 
+    @Transactional
+    public void recordResult(Collection<String> winners, Collection<String> losers) {
+        ensureProfiles(winners);
+        ensureProfiles(losers);
+        for (Profile p : profilesOf(winners)) p.recordWin();
+        for (Profile p : profilesOf(losers)) p.recordLoss();
+    }
+
+    /** Liefert die Profile zu den Namen (ohne Platzhalter). */
+    private List<Profile> profilesOf(Collection<String> names) {
+        Map<String, Profile> result = new LinkedHashMap<>();
+        for (String raw : names) {
+            if (raw == null) continue;
+            String name = raw.trim();
+            if (name.isEmpty() || PLACEHOLDER.matcher(name).matches()) continue;
+            String key = Profile.keyOf(name);
+            if (result.containsKey(key)) continue;
+            repository.findByNameKey(key).ifPresent(p -> result.put(key, p));
+        }
+        return new ArrayList<>(result.values());
+    }
+
     public List<Profile> findAll() {
         return repository.findAllByOrderByNameAsc();
     }

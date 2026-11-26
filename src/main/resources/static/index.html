@@ -212,6 +212,28 @@
         .generate-btn:hover { color: var(--bg); }
         .generate-btn span { position: relative; z-index: 1; }
 
+        /* WIN BUTTONS */
+        .win-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 28px;
+        }
+
+        .win-btn.blue { --team-color: var(--blue); }
+        .win-btn.red  { --team-color: var(--red); }
+        .win-btn { border-color: var(--team-color); color: var(--team-color); }
+        .win-btn::before { background: var(--team-color); }
+
+        .win-btn:disabled { cursor: default; opacity: 0.35; }
+        .win-btn:disabled:hover::before { transform: scaleX(0); }
+        .win-btn:disabled:hover { color: var(--team-color); }
+
+        .win-btn.chosen,
+        .win-btn.chosen:hover { opacity: 1; color: var(--bg); }
+        .win-btn.chosen::before,
+        .win-btn.chosen:hover::before { transform: scaleX(1); }
+
         /* DIVIDER */
         .divider {
             width: 100%;
@@ -492,6 +514,31 @@
         alert("Session zurückgesetzt. Ab der nächsten Runde kann wieder jede Rolle vergeben werden.");
     }
 
+    // Teams der aktuell angezeigten Runde
+    let aktuelleTeams = null;
+
+    async function meldeSieger(winner, button) {
+        if (!aktuelleTeams) return;
+        const buttons = document.querySelectorAll(".win-btn");
+        buttons.forEach(b => b.disabled = true);
+
+        try {
+            const res = await fetch("/result", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...aktuelleTeams, winner })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            button.classList.add("chosen");
+            aktuelleTeams = null; // pro Runde nur ein Ergebnis
+            ladeProfile();
+        } catch (e) {
+            console.warn("Ergebnis konnte nicht gespeichert werden", e);
+            alert("Ergebnis konnte nicht gespeichert werden.");
+            buttons.forEach(b => b.disabled = false);
+        }
+    }
+
     async function generate() {
         const players = [];
         for (let i = 1; i <= 10; i++) {
@@ -531,6 +578,12 @@
         document.querySelector(".divider").style.display = "none";
         document.getElementById("ergebnis").classList.remove("visible");
 
+        // Teams für die Sieger-Auswahl merken (gerade Indizes = Blue, ungerade = Red)
+        aktuelleTeams = {
+            blue: result.filter((_, i) => i % 2 === 0),
+            red:  result.filter((_, i) => i % 2 === 1)
+        };
+
         let blueRows = "";
         let redRows  = "";
 
@@ -569,7 +622,11 @@
                     ${redRows}
                 </div>
             </div>
-            <button class="generate-btn" onclick="zeigeFormular()" style="margin-top:28px">
+            <div class="win-buttons">
+                <button class="generate-btn win-btn blue" onclick="meldeSieger('BLUE', this)"><span>Blue Win</span></button>
+                <button class="generate-btn win-btn red" onclick="meldeSieger('RED', this)"><span>Red Win</span></button>
+            </div>
+            <button class="generate-btn" onclick="zeigeFormular()" style="margin-top:16px">
                 <span>↩ Neue Runde</span>
             </button>
             `;

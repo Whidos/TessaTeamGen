@@ -1,6 +1,7 @@
 package com.example.TeamGen;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 import java.time.Instant;
 
 @Entity
@@ -22,6 +23,14 @@ public class Profile {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int wins;
+
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int losses;
+
     protected Profile() {
         // für JPA
     }
@@ -39,4 +48,9 @@ public class Profile {
     public Long getId() { return id; }
     public String getName() { return name; }
     public Instant getCreatedAt() { return createdAt; }
+    public int getWins() { return wins; }
+    public int getLosses() { return losses; }
+
+    public void recordWin() { wins++; }
+    public void recordLoss() { losses++; }
 }
