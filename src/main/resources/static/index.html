@@ -78,7 +78,8 @@
         }
 
         /* INPUT SECTION */
-        .reset-btn {
+        .reset-btn,
+        .leaderboard-btn {
             position: fixed;
             top: 12px;
             left: 12px;
@@ -102,10 +103,89 @@
             transition: border-color 0.2s, color 0.2s, opacity 0.2s;
         }
 
-        .reset-btn:hover {
+        .reset-btn:hover,
+        .leaderboard-btn:hover {
             border-color: var(--gold);
             color: var(--gold);
             opacity: 1;
+        }
+
+        .leaderboard-btn { left: auto; right: 12px; }
+
+        /* LEADERBOARD */
+        #leaderboard {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px 20px 60px;
+            display: none;
+            min-height: calc(100vh - 280px);
+        }
+
+        .lb-table-wrap {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            margin-bottom: 28px;
+        }
+
+        .lb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 15px;
+        }
+
+        .lb-table th {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold-dark);
+            text-align: right;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--gold-dark);
+            white-space: nowrap;
+        }
+
+        .lb-table th button {
+            all: inherit;
+            padding: 0;
+            border: none;
+            cursor: pointer;
+        }
+
+        .lb-table th button:hover,
+        .lb-table th[aria-sort] button { color: var(--gold); }
+
+        .lb-table th button::after {
+            content: '';
+            display: inline-block;
+            width: 1em;
+            text-align: center;
+        }
+
+        .lb-table th[aria-sort="ascending"] button::after { content: '▲'; }
+        .lb-table th[aria-sort="descending"] button::after { content: '▼'; }
+
+        .lb-table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border);
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+
+        .lb-table tr:last-child td { border-bottom: none; }
+        .lb-table th:first-child, .lb-table td:first-child { text-align: left; }
+        .lb-table td.rank { color: var(--gold-dark); width: 1%; }
+        .lb-table td.w { color: var(--blue); }
+        .lb-table td.l { color: var(--red); }
+
+        .lb-empty {
+            text-align: center;
+            padding: 40px;
+            color: var(--gold-dark);
+            letter-spacing: 2px;
         }
 
         .input-section {
@@ -443,6 +523,31 @@
 
 <section id="ergebnis"></section>
 
+<button class="leaderboard-btn" onclick="zeigeLeaderboard()" type="button">Leaderboard</button>
+
+<section id="leaderboard">
+    <div class="result-header">
+        <p>Statistik</p>
+        <h2>Leaderboard</h2>
+    </div>
+    <div class="lb-table-wrap">
+        <table class="lb-table">
+            <thead>
+            <tr>
+                <th scope="col">#</th>
+                <th scope="col" data-key="name"><button type="button">Name</button></th>
+                <th scope="col" data-key="wins"><button type="button">W</button></th>
+                <th scope="col" data-key="losses"><button type="button">L</button></th>
+                <th scope="col" data-key="winRate"><button type="button">Win%</button></th>
+                <th scope="col" data-key="games"><button type="button">Games played</button></th>
+            </tr>
+            </thead>
+            <tbody id="lbBody"></tbody>
+        </table>
+    </div>
+    <button class="generate-btn" onclick="schliesseLeaderboard()" type="button"><span>↩ Zurück</span></button>
+</section>
+
 <!-- Gacha Animation Overlay -->
 <div id="gachaOverlay" class="gacha-overlay">
     <video id="gachaVideo" src="gacha.mp4" playsinline></video>
@@ -508,6 +613,120 @@
     }
 
     ladeProfile();
+
+    // ---------- LEADERBOARD ----------
+    const lbAndereAnsichten = [".input-section", ".divider", "#ergebnis"];
+    let lbGespeicherteAnzeige = null;   // Sichtbarkeit der vorherigen Ansicht, um dorthin zurückzukehren
+    let lbDaten = [];
+    let lbSortierung = { key: "winRate", dir: "desc" };
+
+    async function zeigeLeaderboard() {
+        const lb = document.getElementById("leaderboard");
+        if (lb.style.display === "block") return;
+
+        lbGespeicherteAnzeige = lbAndereAnsichten.map(sel => {
+            const el = document.querySelector(sel);
+            const vorher = el.style.display;
+            el.style.display = "none";
+            return [el, vorher];
+        });
+        lb.style.display = "block";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        const body = document.getElementById("lbBody");
+        body.innerHTML = `<tr><td colspan="6" class="lb-empty">Lade...</td></tr>`;
+        try {
+            const profiles = await fetch("/profiles").then(r => {
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return r.json();
+            });
+            lbDaten = profiles.map(p => {
+                const games = p.wins + p.losses;
+                return {
+                    name: p.name,
+                    wins: p.wins,
+                    losses: p.losses,
+                    games,
+                    winRate: games > 0 ? p.wins / games : null
+                };
+            });
+            rendereLeaderboard();
+        } catch (e) {
+            console.warn("Leaderboard konnte nicht geladen werden", e);
+            body.innerHTML = `<tr><td colspan="6" class="lb-empty">Leaderboard konnte nicht geladen werden.</td></tr>`;
+        }
+    }
+
+    function schliesseLeaderboard() {
+        document.getElementById("leaderboard").style.display = "none";
+        (lbGespeicherteAnzeige || []).forEach(([el, vorher]) => el.style.display = vorher);
+        lbGespeicherteAnzeige = null;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function vergleiche(a, b, key) {
+        if (key === "name") return a.name.localeCompare(b.name, "de", { sensitivity: "base" });
+        // Spieler ohne Spiele (Win% = null) landen immer unten
+        const x = a[key], y = b[key];
+        if (x === null && y === null) return 0;
+        if (x === null) return 1;
+        if (y === null) return -1;
+        return x - y;
+    }
+
+    function rendereLeaderboard() {
+        const { key, dir } = lbSortierung;
+        const faktor = dir === "asc" ? 1 : -1;
+        const sortiert = [...lbDaten].sort((a, b) => {
+            const nullA = a[key] === null, nullB = b[key] === null;
+            if (nullA !== nullB) return nullA ? 1 : -1;
+            return faktor * vergleiche(a, b, key)
+                || b.games - a.games
+                || vergleiche(a, b, "name");
+        });
+
+        document.querySelectorAll(".lb-table th[data-key]").forEach(th => {
+            if (th.dataset.key === key) th.setAttribute("aria-sort", dir === "asc" ? "ascending" : "descending");
+            else th.removeAttribute("aria-sort");
+        });
+
+        const body = document.getElementById("lbBody");
+        if (sortiert.length === 0) {
+            body.innerHTML = `<tr><td colspan="6" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
+            return;
+        }
+        body.replaceChildren(...sortiert.map((p, i) => {
+            const tr = document.createElement("tr");
+            const zellen = [
+                ["rank", i + 1],
+                ["", p.name],
+                ["w", p.wins],
+                ["l", p.losses],
+                ["", p.winRate === null ? "–" : (p.winRate * 100).toFixed(1) + " %"],
+                ["", p.games]
+            ];
+            zellen.forEach(([cls, text]) => {
+                const td = document.createElement("td");
+                if (cls) td.className = cls;
+                td.textContent = text;
+                tr.appendChild(td);
+            });
+            return tr;
+        }));
+    }
+
+    document.querySelectorAll(".lb-table th[data-key] button").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const key = btn.parentElement.dataset.key;
+            if (lbSortierung.key === key) {
+                lbSortierung.dir = lbSortierung.dir === "asc" ? "desc" : "asc";
+            } else {
+                // Name startet aufsteigend (A–Z), Zahlen absteigend (beste zuerst)
+                lbSortierung = { key, dir: key === "name" ? "asc" : "desc" };
+            }
+            rendereLeaderboard();
+        });
+    });
 
     async function resetSession() {
         await fetch("/reset", { method: "POST" });
