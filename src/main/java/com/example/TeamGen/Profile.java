@@ -93,6 +93,8 @@ public class Profile {
 
     public boolean isInPlacements() { return getPlacementGamesLeft() > 0; }
 
+    @JsonIgnore
+    public String getPuuid() { return puuid; }
     /** Zählt einen Sieg und gibt die tatsächliche LP-Änderung zurück. In den Placements doppelt. */
     public int recordWin(int lp) {
         int gain = isInPlacements() ? lp * Elo.PLACEMENT_WIN_MULTIPLIER : lp;
