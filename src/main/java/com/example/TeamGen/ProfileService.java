@@ -13,9 +13,81 @@ public class ProfileService {
     private static final Pattern PLACEHOLDER = Pattern.compile("(?i)player \\d+");
 
     private final ProfileRepository repository;
+    private final TestModeService testModeService;
 
-    public ProfileService(ProfileRepository repository) {
+    public ProfileService(ProfileRepository repository, TestModeService testModeService) {
         this.repository = repository;
+        this.testModeService = testModeService;
+    }
+
+    /** Ein Spieler aus der Lobby: feste Account-ID und aktuelle Riot-ID ({@code Name#Tag}). */
+    public record LobbyPlayer(String puuid, String riotId) {}
+
+    /**
+     * Gleicht die Lobby-Spieler mit den Profilen ab und liefert für jeden den Namen, unter dem sein Profil
+     * jetzt geführt wird. Die PUUID ist dabei maßgeblich, damit eine geänderte Riot-ID kein neues Profil erzeugt:
+     * <ul>
+     *     <li>Profil mit dieser PUUID vorhanden → bei Bedarf auf die aktuelle Riot-ID umbenennen.
+     *         Gibt es unter dem neuen Namen schon ein von Hand angelegtes Profil, werden beide zusammengeführt.</li>
+     *     <li>Sonst Profil mit genau dieser Riot-ID vorhanden → PUUID daran hängen.</li>
+     *     <li>Sonst neues Profil mit PUUID anlegen.</li>
+     * </ul>
+     */
+    @Transactional
+    public List<String> syncLobbyPlayers(List<LobbyPlayer> players) {
+        List<String> names = new ArrayList<>();
+        for (LobbyPlayer player : players) {
+            names.add(sync(player.puuid(), player.riotId().trim()).getName());
+        }
+        return names;
+    }
+
+    private Profile sync(String puuid, String riotId) {
+        Optional<Profile> byPuuid = repository.findByPuuid(puuid);
+        Optional<Profile> byName = repository.findByNameKey(Profile.keyOf(riotId));
+
+        if (byPuuid.isPresent()) {
+            Profile profile = byPuuid.get();
+            Profile nameHolder = byName.filter(other -> !other.getId().equals(profile.getId())).orElse(null);
+            if (nameHolder != null) {
+                if (nameHolder.getPuuid() != null) {
+                    // Name gehörte zuletzt einem anderen Account, der sich inzwischen umbenannt hat
+                    moveAside(nameHolder);
+                } else if (testModeService.isActive()) {
+                    // Zusammenführen löscht ein Profil, das der Testmodus beim Beenden nicht wiederherstellen kann.
+                    // Deshalb vorerst unter dem alten Namen weiterspielen; zusammengeführt wird nach dem Testmodus.
+                    return profile;
+                } else {
+                    profile.absorb(nameHolder);
+                    repository.delete(nameHolder);
+                    repository.flush();   // Name freigeben, bevor er unten neu vergeben wird
+                }
+            }
+            if (!profile.getName().equals(riotId)) profile.rename(riotId);
+            return profile;
+        }
+
+        if (byName.isPresent()) {
+            Profile profile = byName.get();
+            if (profile.getPuuid() == null) {
+                profile.linkPuuid(puuid);
+                if (!profile.getName().equals(riotId)) profile.rename(riotId);   // z. B. andere Groß-/Kleinschreibung
+                return profile;
+            }
+            // Name gehört einem anderen Account, der sich inzwischen umbenannt hat
+            moveAside(profile);
+        }
+
+        return repository.saveAndFlush(new Profile(riotId, puuid));
+    }
+
+    /**
+     * Gibt den Namen eines Profils frei, dessen Account sich umbenannt hat und dessen alter Name jetzt
+     * von jemand anderem benutzt wird. Sein richtiger neuer Name wird beim nächsten Lobby-Import eingetragen.
+     */
+    private void moveAside(Profile stale) {
+        stale.rename(stale.getName() + " (alt " + stale.getPuuid().substring(0, Math.min(8, stale.getPuuid().length())) + ")");
+        repository.flush();
     }
 
     /** Legt für jeden Namen, der noch kein Profil hat, ein neues Profil an. */

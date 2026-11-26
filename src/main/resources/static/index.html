@@ -224,6 +224,40 @@
             min-height: calc(100vh - 280px);
         }
 
+        /* LOBBY-IMPORT */
+        .lobby-import {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .lobby-btn {
+            padding: 9px 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: var(--panel);
+            border: 1px solid var(--blue);
+            color: var(--blue);
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .lobby-btn:hover { background: var(--blue); color: var(--bg); }
+        .lobby-btn:disabled { cursor: wait; opacity: 0.6; }
+        .lobby-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+        .lobby-status {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gold-light);
+        }
+
+        .lobby-status.error { color: var(--red); }
+
         .input-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -582,6 +616,11 @@
     <!-- Liegt im Eingabebereich, damit er nur auf der Eingabeseite sichtbar ist -->
     <button class="leaderboard-btn" onclick="zeigeLeaderboard()" type="button">🏆 Leaderboard</button>
 
+    <div class="lobby-import">
+        <button class="lobby-btn" id="lobbyBtn" onclick="ladeAusLobby()" type="button">Aus Lobby laden</button>
+        <span class="lobby-status" id="lobbyStatus" role="status"></span>
+    </div>
+
     <div class="input-grid">
         <div class="input-wrapper"><label>Player 1</label><input id="p1" placeholder="Name" list="profileNames" autocomplete="off"></div>
         <div class="input-wrapper"><label>Player 2</label><input id="p2" placeholder="Name" list="profileNames" autocomplete="off"></div>
@@ -694,6 +733,48 @@
     }
 
     ladeProfile();
+
+    // ---------- LOBBY-IMPORT ----------
+    async function ladeAusLobby() {
+        const btn = document.getElementById("lobbyBtn");
+        const status = document.getElementById("lobbyStatus");
+        btn.disabled = true;
+        status.classList.remove("error");
+        status.textContent = "Lese Lobby...";
+
+        try {
+            let res;
+            try {
+                res = await fetch("/lobby");
+            } catch (e) {
+                throw new Error("Server nicht erreichbar.");
+            }
+            const daten = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(daten.message || "Lobby konnte nicht gelesen werden (HTTP " + res.status + ").");
+            }
+
+            const namen = Array.isArray(daten.players) ? daten.players : [];
+            if (namen.length === 0) throw new Error("In der Lobby sind keine Spieler.");
+
+            // Felder der Reihe nach füllen, übrige leeren
+            for (let i = 1; i <= 10; i++) {
+                document.getElementById("p" + i).value = namen[i - 1] || "";
+            }
+            // Der Import legt Profile an bzw. benennt sie um – Vorschläge und Badges auf den neuen Stand bringen
+            await ladeProfile();
+
+            let text = namen.length + " Spieler aus der Lobby übernommen.";
+            if (namen.length > 10) text = "Lobby hat " + namen.length + " Spieler, nur die ersten 10 wurden übernommen.";
+            else if (namen.length < 10) text += " " + (10 - namen.length) + " Felder sind noch frei.";
+            status.textContent = text;
+        } catch (e) {
+            status.classList.add("error");
+            status.textContent = e.message;
+        } finally {
+            btn.disabled = false;
+        }
+    }
 
     // ---------- TESTMODUS ----------
     let testmodusAktiv = false;
