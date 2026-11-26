@@ -209,6 +209,39 @@
         .lb-table td.rank { color: var(--gold-dark); width: 1%; }
         .lb-table td.w { color: var(--blue); }
         .lb-table td.l { color: var(--red); }
+        .lb-table td.elo { white-space: nowrap; }
+        .lb-table .lp { color: var(--gold-dark); font-weight: 400; }
+
+        /* Rangfarben (angelehnt an die LoL-Emblemfarben) */
+        .tier-iron     { color: #8E8580; }
+        .tier-bronze   { color: #B07A55; }
+        .tier-silver   { color: #AEB8C2; }
+        .tier-gold     { color: var(--gold); }
+        .tier-platinum { color: #4FB8A8; }
+        .tier-emerald  { color: #2FC27E; }
+        .tier-diamond  { color: #7F93FF; }
+        .tier-master   { color: #C066E8; }
+
+        /* LP-Änderung neben dem Spielernamen nach der Siegerauswahl */
+        .lp-change {
+            margin-left: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            animation: fadeUp 0.3s forwards;
+        }
+        .lp-change.plus  { color: #2FC27E; }
+        .lp-change.minus { color: var(--red); }
+        .placement-tag {
+            margin-left: 8px;
+            padding: 1px 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--blue);
+            border: 1px solid rgba(11, 196, 227, 0.5);
+        }
+        .role-row .player-name { margin-left: auto; }
 
         .lb-empty {
             text-align: center;
@@ -652,6 +685,7 @@
             <tr>
                 <th scope="col">#</th>
                 <th scope="col" data-key="name"><button type="button">Name</button></th>
+                <th scope="col" data-key="elo"><button type="button">Rank</button></th>
                 <th scope="col" data-key="wins"><button type="button">W</button></th>
                 <th scope="col" data-key="losses"><button type="button">L</button></th>
                 <th scope="col" data-key="winRate"><button type="button">Win%</button></th>
@@ -833,7 +867,8 @@
     const lbAndereAnsichten = [".input-section", ".divider", "#ergebnis"];
     let lbGespeicherteAnzeige = null;   // Sichtbarkeit der vorherigen Ansicht, um dorthin zurückzukehren
     let lbDaten = [];
-    let lbSortierung = { key: "winRate", dir: "desc" };
+    let lbSortierung = { key: "elo", dir: "desc" };
+    const PLACEMENT_SPIELE = 5;   // wie Elo.PLACEMENT_GAMES im Backend
 
     async function zeigeLeaderboard() {
         const lb = document.getElementById("leaderboard");
@@ -852,7 +887,7 @@
 
     async function ladeLeaderboard() {
         const body = document.getElementById("lbBody");
-        body.innerHTML = `<tr><td colspan="6" class="lb-empty">Lade...</td></tr>`;
+        body.innerHTML = `<tr><td colspan="7" class="lb-empty">Lade...</td></tr>`;
         try {
             const profiles = await fetch("/profiles").then(r => {
                 if (!r.ok) throw new Error("HTTP " + r.status);
@@ -865,13 +900,16 @@
                     wins: p.wins,
                     losses: p.losses,
                     games,
-                    winRate: games > 0 ? p.wins / games : null
+                    winRate: games > 0 ? p.wins / games : null,
+                    elo: p.elo,
+                    rank: p.rank,
+                    placementGamesLeft: p.placementGamesLeft
                 };
             });
             rendereLeaderboard();
         } catch (e) {
             console.warn("Leaderboard konnte nicht geladen werden", e);
-            body.innerHTML = `<tr><td colspan="6" class="lb-empty">Leaderboard konnte nicht geladen werden.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Leaderboard konnte nicht geladen werden.</td></tr>`;
         }
     }
 
@@ -906,7 +944,7 @@
 
         const body = document.getElementById("lbBody");
         if (sortiert.length === 0) {
-            body.innerHTML = `<tr><td colspan="6" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
             return;
         }
         body.replaceChildren(...sortiert.map((p, i) => {
@@ -914,19 +952,42 @@
             const zellen = [
                 ["rank", i + 1],
                 ["", p.name],
+                ["elo", rangZelle(p)],
                 ["w", p.wins],
                 ["l", p.losses],
                 ["", p.winRate === null ? "–" : (p.winRate * 100).toFixed(1) + " %"],
                 ["", p.games]
             ];
-            zellen.forEach(([cls, text]) => {
+            zellen.forEach(([cls, inhalt]) => {
                 const td = document.createElement("td");
                 if (cls) td.className = cls;
-                td.textContent = text;
+                if (inhalt instanceof Node) td.appendChild(inhalt);
+                else td.textContent = inhalt;
                 tr.appendChild(td);
             });
             return tr;
         }));
+    }
+
+    /** Rang als "Gold IV" (in der Farbe des Rangs) + "45 LP", in den Placements mit Fortschritt. */
+    function rangZelle(p) {
+        const rank = p.rank;
+        const frag = document.createDocumentFragment();
+        const tier = document.createElement("span");
+        tier.className = "tier tier-" + rank.tier.toLowerCase();
+        tier.textContent = rank.division ? rank.tier + " " + rank.division : rank.tier;
+        const lp = document.createElement("span");
+        lp.className = "lp";
+        lp.textContent = rank.lp + " LP";
+        frag.append(tier, " ", lp);
+        if (p.placementGamesLeft > 0) {
+            const tag = document.createElement("span");
+            tag.className = "placement-tag";
+            tag.textContent = `Placement ${PLACEMENT_SPIELE - p.placementGamesLeft}/${PLACEMENT_SPIELE}`;
+            tag.title = "Placement-Spiele: doppelte LP bei Siegen, kein LP-Verlust bei Niederlagen";
+            frag.append(tag);
+        }
+        return frag;
     }
 
     document.querySelectorAll(".lb-table th[data-key] button").forEach(btn => {
@@ -962,14 +1023,31 @@
                 body: JSON.stringify({ ...aktuelleTeams, winner })
             });
             if (!res.ok) throw new Error("HTTP " + res.status);
+            const aenderungen = await res.json();
             button.classList.add("chosen");
             aktuelleTeams = null; // pro Runde nur ein Ergebnis
+            zeigeLpAenderungen(aenderungen);
             ladeProfile();
         } catch (e) {
             console.warn("Ergebnis konnte nicht gespeichert werden", e);
             alert("Ergebnis konnte nicht gespeichert werden.");
             buttons.forEach(b => b.disabled = false);
         }
+    }
+
+    /** Zeigt neben jedem Spieler im Ergebnis die LP-Änderung, z. B. "+18 LP" (Tooltip: neuer Rang). */
+    function zeigeLpAenderungen(aenderungen) {
+        const nachName = new Map(aenderungen.map(a => [normalisiere(a.name), a]));
+        document.querySelectorAll("#ergebnis .player-name").forEach(el => {
+            const a = nachName.get(normalisiere(el.textContent));
+            if (!a) return;   // Platzhalter ohne Profil
+            const span = document.createElement("span");
+            span.className = "lp-change " + (a.lpChange >= 0 ? "plus" : "minus");
+            span.textContent = (a.lpChange >= 0 ? "+" : "−") + Math.abs(a.lpChange) + " LP"
+                + (a.placement ? " (Placement)" : "");
+            span.title = a.rank.label;
+            el.after(span);
+        });
     }
 
     async function generate() {

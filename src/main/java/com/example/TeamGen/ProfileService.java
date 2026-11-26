@@ -108,10 +108,34 @@ public class ProfileService {
         }
     }
 
+    /** LP-Änderung eines Spielers durch ein Ergebnis, mit dem neuen Rang. */
+    public record EloChange(String name, int lpChange, int elo, Rank rank, boolean placement) {}
+
+    /**
+     * Wertet ein Spiel: Sieg/Niederlage zählen und LP nach dem Elo-Schnitt beider Teams vergeben.
+     * Platzhalter ("Player N") haben kein Profil und zählen auch nicht in den Teamschnitt.
+     */
     @Transactional
-    public void recordResult(Collection<String> winners, Collection<String> losers) {
-        for (Profile p : profilesOf(winners)) p.recordWin();
-        for (Profile p : profilesOf(losers)) p.recordLoss();
+    public List<EloChange> recordResult(Collection<String> winners, Collection<String> losers) {
+        List<Profile> winnerProfiles = profilesOf(winners);
+        List<Profile> loserProfiles = profilesOf(losers);
+        int lp = Elo.change(averageElo(winnerProfiles), averageElo(loserProfiles));
+
+        List<EloChange> changes = new ArrayList<>();
+        for (Profile p : winnerProfiles) {
+            boolean placement = p.isInPlacements();
+            changes.add(new EloChange(p.getName(), p.recordWin(lp), p.getElo(), p.getRank(), placement));
+        }
+        for (Profile p : loserProfiles) {
+            boolean placement = p.isInPlacements();
+            changes.add(new EloChange(p.getName(), p.recordLoss(lp), p.getElo(), p.getRank(), placement));
+        }
+        return changes;
+    }
+
+    /** Elo-Schnitt eines Teams; ein Team ganz ohne Profile zählt als Gold IV. */
+    private static double averageElo(List<Profile> team) {
+        return team.stream().mapToInt(Profile::getElo).average().orElse(Rank.START_ELO);
     }
 
     /** Liefert die Profile zu den Namen (ohne Platzhalter). */

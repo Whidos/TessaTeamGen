@@ -39,6 +39,11 @@ public class Profile {
     @Column(nullable = false)
     private int losses;
 
+    /** Elo in LP gerechnet (0 = Iron IV 0 LP), siehe {@link Rank}. Bestehende Profile starten in Gold IV (= Rank.START_ELO). */
+    @ColumnDefault("1200")
+    @Column(nullable = false)
+    private int elo = Rank.START_ELO;
+
     protected Profile() {
         // für JPA
     }
@@ -63,13 +68,41 @@ public class Profile {
     public Instant getCreatedAt() { return createdAt; }
     public int getWins() { return wins; }
     public int getLosses() { return losses; }
+    public int getElo() { return elo; }
+    public Rank getRank() { return Rank.of(elo); }
+    public int getGamesPlayed() { return wins + losses; }
+
+    /** Noch ausstehende Placement-Spiele (0 = Placements abgeschlossen). */
+    public int getPlacementGamesLeft() {
+        return Math.max(0, Elo.PLACEMENT_GAMES - getGamesPlayed());
+    }
 
     /** Nur intern für den Abgleich; wird nicht ans Frontend ausgeliefert. */
     @JsonIgnore
     public String getPuuid() { return puuid; }
 
-    public void recordWin() { wins++; }
-    public void recordLoss() { losses++; }
+    public boolean isInPlacements() { return getPlacementGamesLeft() > 0; }
+
+    /** Zählt einen Sieg und gibt die tatsächliche LP-Änderung zurück. In den Placements doppelt. */
+    public int recordWin(int lp) {
+        int gain = isInPlacements() ? lp * Elo.PLACEMENT_WIN_MULTIPLIER : lp;
+        wins++;
+        elo += gain;
+        return gain;
+    }
+
+    /**
+     * Zählt eine Niederlage und gibt die tatsächliche LP-Änderung zurück.
+     * In den Placements gehen keine LP verloren; unter Iron IV 0 LP geht es nie.
+     */
+    public int recordLoss(int lp) {
+        boolean placement = isInPlacements();
+        losses++;
+        if (placement) return 0;
+        int before = elo;
+        elo = Math.max(0, elo - lp);
+        return elo - before;
+    }
 
     /** Neuer Anzeigename, z. B. nach einer Änderung der Riot-ID. Statistik bleibt erhalten. */
     public void rename(String newName) {
@@ -91,8 +124,9 @@ public class Profile {
     }
 
     /** Setzt die Statistik auf einen früheren Stand zurück (Beenden des Testmodus). */
-    public void restoreStats(int wins, int losses) {
+    public void restoreStats(int wins, int losses, int elo) {
         this.wins = wins;
         this.losses = losses;
+        this.elo = elo;
     }
 }

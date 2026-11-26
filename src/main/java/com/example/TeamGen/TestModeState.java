@@ -22,7 +22,7 @@ public class TestModeState {
     @Column(nullable = false)
     private Instant startedAt;
 
-    /** Profil-ID → W/L zum Start des Testmodus. Profile, die hier fehlen, wurden im Testmodus angelegt. */
+    /** Profil-ID → W/L/Elo zum Start des Testmodus. Profile, die hier fehlen, wurden im Testmodus angelegt. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "test_mode_snapshot", joinColumns = @JoinColumn(name = "state_id"))
     @MapKeyColumn(name = "profile_id")
@@ -43,17 +43,21 @@ public class TestModeState {
     public static class Stats {
         private int wins;
         private int losses;
+        /** Nullable, weil ein Snapshot von vor dem Elo-System keinen Wert hat. */
+        private Integer elo;
 
         protected Stats() {
             // für JPA
         }
 
-        public Stats(int wins, int losses) {
+        public Stats(int wins, int losses, int elo) {
             this.wins = wins;
             this.losses = losses;
+            this.elo = elo;
         }
 
         public int getWins() { return wins; }
         public int getLosses() { return losses; }
+        public int getEloOr(int fallback) { return elo != null ? elo : fallback; }
     }
 }
