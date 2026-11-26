@@ -359,10 +359,7 @@
             padding: 20px 20px 60px;
             display: none;
             min-height: calc(100vh - 180px);
-            scroll-margin-top: 0;
         }
-
-        #ergebnis.visible { display: block; }
 
         .result-header {
             text-align: center;
@@ -474,19 +471,6 @@
             color: var(--gold-light);
             text-align: right;
         }
-
-        /* LOADING */
-        .loading {
-            text-align: center;
-            padding: 40px;
-            font-family: 'Cinzel', serif;
-            color: var(--gold-dark);
-            letter-spacing: 4px;
-            font-size: 13px;
-            display: none;
-        }
-
-        .loading.visible { display: block; }
 
         @media (max-width: 600px) {
             .input-grid { grid-template-columns: 1fr; }
@@ -616,8 +600,6 @@
 
 <div class="divider"></div>
 
-<div class="loading" id="loading">Generiere Teams...</div>
-
 <section id="ergebnis"></section>
 
 <section id="leaderboard">
@@ -665,7 +647,6 @@
     function zeigeFormular() {
         document.querySelector(".input-section").style.display = "block";
         document.querySelector(".divider").style.display = "block";
-        document.getElementById("ergebnis").classList.remove("visible");
         document.getElementById("ergebnis").style.display = "none";
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -822,18 +803,14 @@
 
     function vergleiche(a, b, key) {
         if (key === "name") return a.name.localeCompare(b.name, "de", { sensitivity: "base" });
-        // Spieler ohne Spiele (Win% = null) landen immer unten
-        const x = a[key], y = b[key];
-        if (x === null && y === null) return 0;
-        if (x === null) return 1;
-        if (y === null) return -1;
-        return x - y;
+        return a[key] - b[key];   // null-Werte sortiert rendereLeaderboard() vorher aus
     }
 
     function rendereLeaderboard() {
         const { key, dir } = lbSortierung;
         const faktor = dir === "asc" ? 1 : -1;
         const sortiert = [...lbDaten].sort((a, b) => {
+            // Spieler ohne Spiele (Win% = null) landen immer unten
             const nullA = a[key] === null, nullB = b[key] === null;
             if (nullA !== nullB) return nullA ? 1 : -1;
             return faktor * vergleiche(a, b, key)
@@ -954,7 +931,6 @@
         // Formular ausblenden
         document.querySelector(".input-section").style.display = "none";
         document.querySelector(".divider").style.display = "none";
-        document.getElementById("ergebnis").classList.remove("visible");
 
         // Teams für die Sieger-Auswahl merken (gerade Indizes = Blue, ungerade = Red)
         aktuelleTeams = {
@@ -1010,7 +986,6 @@
             `;
 
         document.getElementById("ergebnis").style.display = "block";
-        document.getElementById("ergebnis").classList.add("visible");
 
         setTimeout(() => {
             document.getElementById("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });

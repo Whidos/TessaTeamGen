@@ -28,7 +28,7 @@ public class TestModeService {
 
     /** Startet den Testmodus. Ist er schon aktiv, passiert nichts (der ursprüngliche Snapshot bleibt). */
     @Transactional
-    public synchronized void activate() {
+    public void activate() {
         if (isActive()) return;
         Map<Long, TestModeState.Stats> snapshot = new HashMap<>();
         for (Profile p : profileRepository.findAll()) {
@@ -39,7 +39,7 @@ public class TestModeService {
 
     /** Beendet den Testmodus und verwirft alle Änderungen seit dem Start. */
     @Transactional
-    public synchronized void deactivate() {
+    public void deactivate() {
         TestModeState state = testModeRepository.findById(TestModeState.SINGLETON_ID).orElse(null);
         if (state == null) return;
 

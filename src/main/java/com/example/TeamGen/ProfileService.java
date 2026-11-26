@@ -38,8 +38,6 @@ public class ProfileService {
 
     @Transactional
     public void recordResult(Collection<String> winners, Collection<String> losers) {
-        ensureProfiles(winners);
-        ensureProfiles(losers);
         for (Profile p : profilesOf(winners)) p.recordWin();
         for (Profile p : profilesOf(losers)) p.recordLoss();
     }

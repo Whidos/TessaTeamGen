@@ -37,7 +37,6 @@ public class TestModeState {
         this.snapshot = new HashMap<>(snapshot);
     }
 
-    public Instant getStartedAt() { return startedAt; }
     public Map<Long, Stats> getSnapshot() { return snapshot; }
 
     @Embeddable
