@@ -13,9 +13,14 @@ public class ProfileService {
     private static final Pattern PLACEHOLDER = Pattern.compile("(?i)player \\d+");
 
     private final ProfileRepository repository;
+    private final MatchParticipationRepository participations;
+    private final TestModeService testModeService;
 
-    public ProfileService(ProfileRepository repository) {
+    public ProfileService(ProfileRepository repository, MatchParticipationRepository participations,
+                          TestModeService testModeService) {
         this.repository = repository;
+        this.participations = participations;
+        this.testModeService = testModeService;
     }
 
     /** Ein Spieler aus der Lobby: feste Account-ID und aktuelle Riot-ID ({@code Name#Tag}). */
@@ -60,7 +65,6 @@ public class ProfileService {
                 if (!profile.getName().equals(riotId)) profile.rename(riotId);   // z. B. andere Groß-/Kleinschreibung
                 return profile;
             }
-            // Name gehört einem anderen Account, der sich inzwischen umbenannt hat
             moveAside(profile);
         }
 
@@ -107,22 +111,34 @@ public class ProfileService {
     /**
      * Wertet ein Spiel: Sieg/Niederlage zählen und LP nach dem Elo-Schnitt beider Teams vergeben.
      * Platzhalter ("Player N") haben kein Profil und zählen auch nicht in den Teamschnitt.
+     * <p>
+     * Hat ein Team genau 5 Einträge, gilt deren Reihenfolge als Rolle (Top, Jungle, Mid, ADC, Support) –
+     * so liefert /generate die Teams. Rolle, Seite und Ergebnis werden pro Spieler für die Spielerkarte gespeichert.
      */
     @Transactional
-    public List<EloChange> recordResult(Collection<String> winners, Collection<String> losers) {
-        List<Profile> winnerProfiles = profilesOf(winners);
-        List<Profile> loserProfiles = profilesOf(losers);
-        int lp = Elo.change(averageElo(winnerProfiles), averageElo(loserProfiles));
+    public List<EloChange> recordResult(List<String> blue, List<String> red, Side winner) {
+        Map<Profile, Role> blueProfiles = profilesWithRoles(blue);
+        Map<Profile, Role> redProfiles = profilesWithRoles(red);
+        boolean blueWins = winner == Side.BLUE;
+        Map<Profile, Role> winnerProfiles = blueWins ? blueProfiles : redProfiles;
+        Map<Profile, Role> loserProfiles = blueWins ? redProfiles : blueProfiles;
+        Side winnerSide = winner;
+        Side loserSide = blueWins ? Side.RED : Side.BLUE;
+        int lp = Elo.change(averageElo(winnerProfiles.keySet()), averageElo(loserProfiles.keySet()));
+        boolean testMode = testModeService.isActive();
+        String matchKey = MatchParticipation.appMatchKey(UUID.randomUUID().toString());
 
         Map<Profile, int[]> recorded = new LinkedHashMap<>();   // Profil → {lpChange, placement ? 1 : 0}
-        for (Profile p : winnerProfiles) {
+        winnerProfiles.forEach((p, role) -> {
             boolean placement = p.isInPlacements();
             recorded.put(p, new int[] { p.recordWin(lp), placement ? 1 : 0 });
-        }
-        for (Profile p : loserProfiles) {
+            participations.save(new MatchParticipation(p.getId(), role, winnerSide, true, testMode, matchKey));
+        });
+        loserProfiles.forEach((p, role) -> {
             boolean placement = p.isInPlacements();
             recorded.put(p, new int[] { p.recordLoss(lp), placement ? 1 : 0 });
-        }
+            participations.save(new MatchParticipation(p.getId(), role, loserSide, false, testMode, matchKey));
+        });
 
         // Grandmaster/Challenger erst nach dem Spiel vergeben – die Platzierung kann sich geändert haben
         assignApexTiers(repository.findAll());
@@ -158,22 +174,132 @@ public class ProfileService {
     }
 
     /** Elo-Schnitt eines Teams; ein Team ganz ohne Profile zählt als Gold IV. */
-    private static double averageElo(List<Profile> team) {
+    private static double averageElo(Collection<Profile> team) {
         return team.stream().mapToInt(Profile::getElo).average().orElse(Rank.START_ELO);
     }
 
-    /** Liefert die Profile zu den Namen (ohne Platzhalter). */
-    private List<Profile> profilesOf(Collection<String> names) {
-        Map<String, Profile> result = new LinkedHashMap<>();
-        for (String raw : names) {
+    /**
+     * Liefert die Profile zu den Namen eines Teams (ohne Platzhalter) mit ihrer Rolle.
+     * Die Rolle ergibt sich aus der Position, aber nur bei genau 5 Namen; sonst {@code null}.
+     */
+    private Map<Profile, Role> profilesWithRoles(List<String> team) {
+        boolean rolesKnown = team.size() == Role.values().length;
+        Set<String> seen = new HashSet<>();
+        Map<Profile, Role> result = new LinkedHashMap<>();
+        for (int i = 0; i < team.size(); i++) {
+            String raw = team.get(i);
             if (raw == null) continue;
             String name = raw.trim();
             if (name.isEmpty() || PLACEHOLDER.matcher(name).matches()) continue;
             String key = Profile.keyOf(name);
-            if (result.containsKey(key)) continue;
-            repository.findByNameKey(key).ifPresent(p -> result.put(key, p));
+            if (!seen.add(key)) continue;
+            Role role = rolesKnown ? Role.values()[i] : null;
+            repository.findByNameKey(key).ifPresent(p -> result.put(p, role));
         }
-        return new ArrayList<>(result.values());
+        return result;
+    }
+
+    /** Bilanz in einer Rolle oder auf einer Seite. */
+    public record SplitStats(String key, int wins, int losses) {
+        public int games() { return wins + losses; }
+    }
+
+    /**
+     * Zusatzstatistik für die Spielerkarte. {@code trackedGames} kann kleiner als W+L des Profils sein,
+     * weil Spiele von vor der Erfassung keine Rolle/Seite haben.
+     */
+    public record PlayerStats(long profileId, int trackedGames, List<SplitStats> roles, List<SplitStats> sides) {}
+
+    public Optional<PlayerStats> statsOf(long profileId) {
+        if (!repository.existsById(profileId)) return Optional.empty();
+
+        Map<Role, int[]> byRole = new EnumMap<>(Role.class);   // Rolle → {wins, losses}
+        Map<Side, int[]> bySide = new EnumMap<>(Side.class);
+        for (Role r : Role.values()) byRole.put(r, new int[2]);
+        for (Side s : Side.values()) bySide.put(s, new int[2]);
+
+        List<MatchParticipation> games = participations.findByProfileId(profileId);
+        for (MatchParticipation m : games) {
+            int idx = m.isWin() ? 0 : 1;
+            if (m.getRole() != null) byRole.get(m.getRole())[idx]++;
+            bySide.get(m.getSide())[idx]++;
+        }
+
+        List<SplitStats> roles = new ArrayList<>();
+        byRole.forEach((r, wl) -> roles.add(new SplitStats(r.name(), wl[0], wl[1])));
+        List<SplitStats> sides = new ArrayList<>();
+        bySide.forEach((s, wl) -> sides.add(new SplitStats(s.name(), wl[0], wl[1])));
+        return Optional.of(new PlayerStats(profileId, games.size(), roles, sides));
+    }
+
+    /** Bilanz mit einem Mitspieler (gemeinsam im Team), aus Sicht des Spielers der Karte. */
+    public record TeammateStats(long profileId, String name, int wins, int losses) {}
+
+    /** Direkte Lane-Duelle in einer Rolle: beide Spieler hatten diese Rolle, in verschiedenen Teams. */
+    public record RoleDuel(String role, int wins, int losses) {}
+
+    /** Bilanz gegen einen Gegner: alle Spiele gegeneinander, davon die direkten Lane-Duelle pro Rolle. */
+    public record OpponentStats(long profileId, String name, int wins, int losses, List<RoleDuel> duels) {}
+
+    public record Constellations(long profileId, int trackedGames,
+                                 List<TeammateStats> teammates, List<OpponentStats> opponents) {}
+
+    /**
+     * Mit- und Gegenspieler eines Profils über alle Spiele mit {@code matchKey}. Sortiert nach Anzahl Spiele,
+     * dann Name. Spieler ohne Profil (Platzhalter) werden nicht erfasst und tauchen hier nicht auf.
+     */
+    public Optional<Constellations> constellationsOf(long profileId) {
+        if (!repository.existsById(profileId)) return Optional.empty();
+
+        Map<String, MatchParticipation> own = new HashMap<>();   // matchKey → eigener Eintrag
+        for (MatchParticipation m : participations.findByProfileId(profileId)) {
+            if (m.getMatchKey() != null) own.putIfAbsent(m.getMatchKey(), m);
+        }
+
+        Map<Long, int[]> withTeammate = new HashMap<>();             // Profil → {wins, losses}
+        Map<Long, int[]> againstOpponent = new HashMap<>();
+        Map<Long, Map<Role, int[]>> duels = new HashMap<>();
+        if (!own.isEmpty()) {
+            for (MatchParticipation other : participations.findByMatchKeyIn(own.keySet())) {
+                if (other.getProfileId() == profileId) continue;
+                MatchParticipation me = own.get(other.getMatchKey());
+                int idx = me.isWin() ? 0 : 1;
+                if (other.getSide() == me.getSide()) {
+                    withTeammate.computeIfAbsent(other.getProfileId(), id -> new int[2])[idx]++;
+                } else {
+                    againstOpponent.computeIfAbsent(other.getProfileId(), id -> new int[2])[idx]++;
+                    if (me.getRole() != null && me.getRole() == other.getRole()) {
+                        duels.computeIfAbsent(other.getProfileId(), id -> new EnumMap<>(Role.class))
+                                .computeIfAbsent(me.getRole(), r -> new int[2])[idx]++;
+                    }
+                }
+            }
+        }
+
+        Set<Long> ids = new HashSet<>(withTeammate.keySet());
+        ids.addAll(againstOpponent.keySet());
+        Map<Long, String> names = new HashMap<>();
+        repository.findAllById(ids).forEach(p -> names.put(p.getId(), p.getName()));
+
+        List<TeammateStats> teammates = new ArrayList<>();
+        withTeammate.forEach((id, wl) -> {
+            if (names.containsKey(id)) teammates.add(new TeammateStats(id, names.get(id), wl[0], wl[1]));
+        });
+        teammates.sort(Comparator.comparingInt((TeammateStats t) -> t.wins() + t.losses()).reversed()
+                .thenComparing(t -> Profile.keyOf(t.name())));
+
+        List<OpponentStats> opponents = new ArrayList<>();
+        againstOpponent.forEach((id, wl) -> {
+            if (!names.containsKey(id)) return;
+            List<RoleDuel> roleDuels = new ArrayList<>();
+            duels.getOrDefault(id, Map.of()).forEach((role, d) -> roleDuels.add(new RoleDuel(role.name(), d[0], d[1])));
+            roleDuels.sort(Comparator.comparing(d -> Role.valueOf(d.role())));
+            opponents.add(new OpponentStats(id, names.get(id), wl[0], wl[1], roleDuels));
+        });
+        opponents.sort(Comparator.comparingInt((OpponentStats o) -> o.wins() + o.losses()).reversed()
+                .thenComparing(o -> Profile.keyOf(o.name())));
+
+        return Optional.of(new Constellations(profileId, own.size(), teammates, opponents));
     }
 
     /** Alle Profile (nach Name), mit Grandmaster/Challenger nach aktueller Platzierung. */

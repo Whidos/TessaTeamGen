@@ -21,8 +21,6 @@ public class TeamController {
         this.testModeService = testModeService;
     }
 
-    private enum Role { TOP, JUNGLE, MID, ADC, SUPPORT }
-
     @PostMapping("/generate")
     public List<String> generate(@RequestBody List<String> playerList) {
         List<String> players = normalizePlayers(playerList);
@@ -115,11 +113,26 @@ public class TeamController {
         if (match.blue() == null || match.red() == null || match.winner() == null) {
             throw new IllegalArgumentException("blue, red and winner are required.");
         }
-        return switch (match.winner().trim().toUpperCase(Locale.ROOT)) {
-            case "BLUE" -> profileService.recordResult(match.blue(), match.red());
-            case "RED" -> profileService.recordResult(match.red(), match.blue());
+        Side winner = switch (match.winner().trim().toUpperCase(Locale.ROOT)) {
+            case "BLUE" -> Side.BLUE;
+            case "RED" -> Side.RED;
             default -> throw new IllegalArgumentException("winner must be BLUE or RED.");
         };
+        return profileService.recordResult(match.blue(), match.red(), winner);
+    }
+
+    /** Zusatzstatistik für die Spielerkarte: Bilanz pro Rolle und pro Seite. */
+    @GetMapping("/profiles/{id}/stats")
+    public ProfileService.PlayerStats profileStats(@PathVariable long id) {
+        return profileService.statsOf(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found."));
+    }
+
+    /** Mit- und Gegenspieler für die Spielerkarte, inkl. direkter Lane-Duelle pro Rolle. */
+    @GetMapping("/profiles/{id}/constellations")
+    public ProfileService.Constellations profileConstellations(@PathVariable long id) {
+        return profileService.constellationsOf(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found."));
     }
 
     static final int MAX_SIMULATED_GAMES = 1000;
@@ -157,7 +170,8 @@ public class TeamController {
 
             boolean blueWins = rand.nextBoolean();
             List<String> winners = blueWins ? blue : red;
-            List<ProfileService.EloChange> changes = profileService.recordResult(winners, blueWins ? red : blue);
+            List<ProfileService.EloChange> changes =
+                    profileService.recordResult(blue, red, blueWins ? Side.BLUE : Side.RED);
 
             Set<String> winnerKeys = new HashSet<>();
             for (String w : winners) winnerKeys.add(Profile.keyOf(w));

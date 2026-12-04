@@ -9,17 +9,21 @@ import java.util.Map;
 
 /**
  * Testmodus: Beim Start wird der Stand aller Profile gesichert. Beim Beenden werden
- * im Testmodus angelegte Profile gelöscht und die W/L-Statistik aller anderen zurückgesetzt.
+ * im Testmodus angelegte Profile gelöscht, die W/L-Statistik aller anderen zurückgesetzt und die im Testmodus
+ * gewerteten Spiele (Rolle/Seite) entfernt.
  */
 @Service
 public class TestModeService {
 
     private final TestModeRepository testModeRepository;
     private final ProfileRepository profileRepository;
+    private final MatchParticipationRepository participationRepository;
 
-    public TestModeService(TestModeRepository testModeRepository, ProfileRepository profileRepository) {
+    public TestModeService(TestModeRepository testModeRepository, ProfileRepository profileRepository,
+                           MatchParticipationRepository participationRepository) {
         this.testModeRepository = testModeRepository;
         this.profileRepository = profileRepository;
+        this.participationRepository = participationRepository;
     }
 
     public boolean isActive() {
@@ -42,6 +46,9 @@ public class TestModeService {
     public void deactivate() {
         TestModeState state = testModeRepository.findById(TestModeState.SINGLETON_ID).orElse(null);
         if (state == null) return;
+
+        // Im Testmodus gewertete Spiele (Rolle/Seite) verwerfen, auch die der gleich gelöschten Profile
+        participationRepository.deleteTestModeParticipations();
 
         Map<Long, TestModeState.Stats> snapshot = state.getSnapshot();
         List<Profile> all = profileRepository.findAll();
