@@ -245,12 +245,261 @@
         }
         .role-row .player-name { margin-left: auto; }
 
+        /* Spielername im Leaderboard: öffnet die Spielerkarte */
+        .lb-name {
+            all: unset;
+            cursor: pointer;
+            color: var(--gold-light);
+            border-bottom: 1px dotted var(--gold-dark);
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .lb-name:hover { color: var(--gold); border-bottom-color: var(--gold); }
+        .lb-name:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+        /* SPIELERKARTE */
+        .player-card {
+            width: min(560px, calc(100vw - 32px));
+            max-height: calc(100vh - 48px);
+            overflow-y: auto;
+            margin: auto;
+            padding: 0;
+            background: var(--panel);
+            color: var(--gold-light);
+            border: 1px solid var(--gold-dark);
+            box-shadow: 0 0 40px rgba(200, 155, 60, 0.2);
+            font-family: 'Rajdhani', sans-serif;
+        }
+        /* Tabs der Spielerkarte */
+        .pc-tabs { display: flex; border-bottom: 1px solid var(--border); }
+        .pc-tab {
+            flex: 1;
+            padding: 10px 12px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--gold-dark);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .pc-tab:hover { color: var(--gold-light); }
+        .pc-tab[aria-selected="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+        .pc-tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+        /* Tab "Mit & Gegen" */
+        .mg-row {
+            display: grid;
+            grid-template-columns: 1fr 56px 64px;
+            gap: 8px;
+            align-items: center;
+            padding: 5px 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .mg-opp .mg-row { grid-template-columns: 16px 1fr 56px 64px 56px 64px; }
+        .mg-row > span:not(.mg-name) { text-align: right; }
+        .mg-row .mg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mg-head {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--gold-dark);
+            border-bottom: 1px solid var(--border);
+        }
+        .mg-list > div + div, .mg-list > details + details { border-top: 1px solid rgba(30, 45, 62, 0.5); }
+        .mg-muted { color: var(--gold-dark); }
+        .mg-opp summary { list-style: none; cursor: pointer; }
+        .mg-opp summary::-webkit-details-marker { display: none; }
+        .mg-opp summary:hover .mg-name { color: var(--gold); }
+        .mg-opp summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .mg-opp .mg-caret { color: var(--gold-dark); transition: transform 0.15s; text-align: left !important; }
+        .mg-opp[open] .mg-caret { transform: rotate(90deg); }
+        .mg-duels {
+            margin: 2px 0 8px 24px;
+            padding: 6px 10px;
+            border-left: 2px solid var(--gold-dark);
+            background: rgba(200, 155, 60, 0.04);
+            font-size: 14px;
+        }
+        .mg-duels .pc-row { grid-template-columns: 110px 1fr 70px 64px; padding: 3px 0; }
+        .mg-duels .pc-note { padding: 2px 0; }
+        .mg-opp.nur-duelle .mg-row { grid-template-columns: 16px 1fr 56px 64px; }
+
+        /* Sortierbare Spalten (wie im Leaderboard) */
+        .mg-head button {
+            all: inherit;
+            padding: 0;
+            border: none;
+            cursor: pointer;
+        }
+        .mg-head button:hover, .mg-head [aria-sort] button { color: var(--gold); }
+        .mg-head button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+        .mg-head button::after { content: ''; display: inline-block; width: 1em; text-align: center; }
+        .mg-head [aria-sort="ascending"] button::after { content: '▲'; }
+        .mg-head [aria-sort="descending"] button::after { content: '▼'; }
+
+        /* "Nur Duelle" neben der Überschrift */
+        .mg-section-toggle { position: relative; }
+        .mg-section-toggle h3 { display: inline-block; margin-right: 12px; }
+        .mg-toggle {
+            float: right;
+            margin-top: -4px;
+            padding: 3px 10px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            background: none;
+            border: 1px solid var(--gold-dark);
+            color: var(--gold-dark);
+            cursor: pointer;
+        }
+        .mg-toggle:hover { border-color: var(--gold); color: var(--gold); }
+        .mg-toggle[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+        .mg-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+        .player-card::backdrop { background: rgba(1, 10, 19, 0.75); backdrop-filter: blur(3px); }
+        .player-card[open] { animation: fadeUp 0.25s forwards; }
+
+        .pc-head {
+            position: relative;
+            padding: 24px 24px 18px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(200, 155, 60, 0.08), transparent);
+        }
+        .pc-name {
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--gold);
+            padding-right: 36px;
+            overflow-wrap: anywhere;
+        }
+        .pc-rank { margin-top: 4px; font-size: 16px; font-weight: 600; }
+        .pc-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 32px;
+            height: 32px;
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--gold-dark);
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .pc-close:hover { border-color: var(--gold); color: var(--gold); }
+        .pc-close:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+        .pc-summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border-bottom: 1px solid var(--border);
+        }
+        .pc-summary div { padding: 12px 8px; text-align: center; }
+        .pc-summary div + div { border-left: 1px solid var(--border); }
+        .pc-summary .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+        .pc-summary .k, .pc-section h3 {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--gold-dark);
+        }
+
+        .pc-section { padding: 16px 24px 4px; }
+        .pc-section h3 { margin-bottom: 8px; }
+        .pc-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 70px 64px;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .pc-row .label { display: flex; align-items: center; gap: 8px; }
+        .pc-row .label img { width: 20px; height: 20px; object-fit: contain; }
+        .pc-row .games { text-align: right; color: var(--gold-dark); font-size: 13px; }
+        .pc-row .rate  { text-align: right; }
+        .pc-row.empty .rate, .pc-row.empty .label { color: var(--gold-dark); }
+        .pc-bar {
+            height: 6px;
+            background: var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .pc-bar span { position: absolute; inset: 0 auto 0 0; background: var(--gold); }
+        .pc-row.side-blue .pc-bar span { background: var(--blue); }
+        .pc-row.side-red  .pc-bar span { background: var(--red); }
+        .pc-row.side-blue .label { color: var(--blue); }
+        .pc-row.side-red  .label { color: var(--red); }
+
+        .pc-note {
+            padding: 12px 24px 20px;
+            font-size: 13px;
+            color: var(--gold-dark);
+        }
+        .pc-error { padding: 24px; color: var(--red); }
+
         .lb-empty {
             text-align: center;
             padding: 40px;
             color: var(--gold-dark);
             letter-spacing: 2px;
         }
+
+        /* NACHTRAGEN AUS DEM MATCHVERLAUF */
+        .lb-actions { display: flex; justify-content: flex-end; margin: -12px 0 16px; }
+
+        .history-dialog { width: min(820px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+        .history-dialog[open] { display: flex; flex-direction: column; }
+        .history-dialog .pc-head { flex: none; }
+        .hi-intro { padding: 12px 24px; font-size: 14px; color: var(--gold-light); border-bottom: 1px solid var(--border); }
+        .hi-list { flex: 1; overflow-y: auto; padding: 8px 24px; }
+        .hi-game {
+            display: grid;
+            grid-template-columns: 24px 1fr;
+            gap: 4px 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .hi-game:last-child { border-bottom: none; }
+        .hi-game input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--gold); }
+        .hi-game.off { opacity: 0.55; }
+        .hi-meta { font-weight: 600; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+        .hi-meta .win-blue { color: var(--blue); }
+        .hi-meta .win-red  { color: var(--red); }
+        .hi-tag {
+            padding: 1px 6px;
+            font-size: 11px;
+            border: 1px solid var(--gold-dark);
+            color: var(--gold-dark);
+        }
+        .hi-teams { grid-column: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; font-size: 13px; }
+        .hi-teams ul { list-style: none; }
+        .hi-teams li { display: flex; align-items: center; gap: 6px; padding: 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hi-teams li img, .hi-teams li .no-role { width: 16px; height: 16px; flex: none; }
+        .hi-teams li .no-role { text-align: center; color: var(--gold-dark); font-size: 11px; }
+        .hi-teams li.no-profile { color: var(--gold-dark); font-style: italic; }
+        .hi-teams .blue li:first-child, .hi-teams .red li:first-child { margin-top: 2px; }
+        .hi-teams .blue { border-left: 2px solid var(--blue); padding-left: 8px; }
+        .hi-teams .red  { border-left: 2px solid var(--red);  padding-left: 8px; }
+        .hi-foot {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 24px;
+            border-top: 1px solid var(--border);
+        }
+        .hi-foot .lobby-status { font-size: 13px; }
+        @media (max-width: 600px) { .hi-teams { grid-template-columns: 1fr; } }
 
         .input-section {
             width: 100%;
@@ -775,8 +1024,49 @@
             <tbody id="lbBody"></tbody>
         </table>
     </div>
+    <div class="lb-actions">
+        <button class="lobby-btn" type="button" onclick="zeigeNachtragen()"
+                title="Rolle und Seite für ältere Spiele aus dem Matchverlauf des League-Clients übernehmen">
+            Alte Spiele nachtragen
+        </button>
+    </div>
     <button class="generate-btn" onclick="schliesseLeaderboard()" type="button"><span>↩ Zurück</span></button>
 </section>
+
+<!-- Rolle/Seite für ältere Spiele aus dem Matchverlauf des League-Clients nachtragen -->
+<dialog class="player-card history-dialog" id="historyDialog" aria-labelledby="hiTitle">
+    <div class="pc-head">
+        <div class="pc-name" id="hiTitle">Alte Spiele nachtragen</div>
+        <button class="pc-close" type="button" onclick="document.getElementById('historyDialog').close()" aria-label="Schließen">✕</button>
+    </div>
+    <p class="hi-intro">
+        Custom Games aus dem Matchverlauf deines League-Clients. Wähle die Spiele, die in der App gewertet wurden.
+        Nachgetragen werden nur Rolle und Seite – W/L und LP ändern sich nicht.
+        Rollen werden aus den Laufwegen erkannt; <b>?</b> heißt nicht eindeutig (es zählt dann nur die Seite).
+    </p>
+    <div class="hi-list" id="hiList"></div>
+    <div class="hi-foot">
+        <span class="lobby-status" id="hiStatus" role="status"></span>
+        <button class="lobby-btn" id="hiBtn" type="button" onclick="trageNach()" disabled>Nachtragen</button>
+    </div>
+</dialog>
+
+<!-- Spielerkarte: öffnet sich per Klick auf einen Namen im Leaderboard -->
+<dialog class="player-card" id="playerCard" aria-labelledby="pcName">
+    <div class="pc-head">
+        <div class="pc-name" id="pcName"></div>
+        <div class="pc-rank" id="pcRank"></div>
+        <button class="pc-close" type="button" onclick="schliesseSpielerkarte()" aria-label="Schließen">✕</button>
+    </div>
+    <div class="pc-tabs" role="tablist">
+        <button class="pc-tab" type="button" role="tab" id="pcTabUebersicht" aria-controls="pcBody"
+                aria-selected="true" onclick="zeigeKartenTab('uebersicht')">Übersicht</button>
+        <button class="pc-tab" type="button" role="tab" id="pcTabMitGegen" aria-controls="pcMitGegen"
+                aria-selected="false" onclick="zeigeKartenTab('mitgegen')">Mit &amp; Gegen</button>
+    </div>
+    <div id="pcBody" role="tabpanel" aria-labelledby="pcTabUebersicht"></div>
+    <div id="pcMitGegen" role="tabpanel" aria-labelledby="pcTabMitGegen" hidden></div>
+</dialog>
 
 <div class="testmode-bar">
     <span class="testmode-hint" id="testmodeHint" hidden>Testmodus: Änderungen werden beim Beenden verworfen</span>
@@ -977,6 +1267,7 @@
             lbDaten = profiles.map(p => {
                 const games = p.wins + p.losses;
                 return {
+                    id: p.id,
                     name: p.name,
                     wins: p.wins,
                     losses: p.losses,
@@ -1030,9 +1321,15 @@
         }
         body.replaceChildren(...sortiert.map((p, i) => {
             const tr = document.createElement("tr");
+            const nameBtn = document.createElement("button");
+            nameBtn.type = "button";
+            nameBtn.className = "lb-name";
+            nameBtn.textContent = p.name;
+            nameBtn.title = "Spielerkarte öffnen";
+            nameBtn.addEventListener("click", () => zeigeSpielerkarte(p));
             const zellen = [
                 ["rank", i + 1],
-                ["", p.name],
+                ["", nameBtn],
                 ["elo", rangZelle(p)],
                 ["w", p.wins],
                 ["l", p.losses],
@@ -1070,6 +1367,489 @@
         }
         return frag;
     }
+
+    // ---------- SPIELERKARTE ----------
+    // Reihenfolge wie das Role-Enum im Backend (TOP, JUNGLE, MID, ADC, SUPPORT) = Reihenfolge von `roles`
+    const ROLLEN_KEYS = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
+    const SEITEN = { BLUE: "Blue Side", RED: "Red Side" };
+    let pcAnfrage = 0;   // verhindert, dass eine langsame alte Antwort eine neuere Karte überschreibt
+
+    const winRateText = (wins, games) => games > 0 ? (wins / games * 100).toFixed(1) + " %" : "–";
+
+    async function zeigeSpielerkarte(p) {
+        const dialog = document.getElementById("playerCard");
+        document.getElementById("pcName").textContent = p.name;
+        const rang = document.getElementById("pcRank");
+        rang.replaceChildren(rangZelle(p));
+        const body = document.getElementById("pcBody");
+        body.innerHTML = `<p class="pc-note">Lade...</p>`;
+        pcSpieler = p;
+        pcMitGegenGeladen = false;
+        document.getElementById("pcMitGegen").replaceChildren();
+        zeigeKartenTab("uebersicht");
+        if (!dialog.open) dialog.showModal();
+
+        const anfrage = ++pcAnfrage;
+        try {
+            const res = await fetch(`/profiles/${p.id}/stats`);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const stats = await res.json();
+            if (anfrage !== pcAnfrage) return;
+            rendereSpielerkarte(p, stats);
+        } catch (e) {
+            if (anfrage !== pcAnfrage) return;
+            console.warn("Spielerkarte konnte nicht geladen werden", e);
+            body.innerHTML = `<p class="pc-error">Statistik konnte nicht geladen werden.</p>`;
+        }
+    }
+
+    // ---------- SPIELERKARTE: TAB "MIT & GEGEN" ----------
+    let pcSpieler = null;           // Spieler der offenen Karte
+    let pcMitGegenGeladen = false;  // Tab-Daten werden erst beim ersten Öffnen des Tabs geladen
+
+    function zeigeKartenTab(tab) {
+        const mitGegen = tab === "mitgegen";
+        document.getElementById("pcTabUebersicht").setAttribute("aria-selected", String(!mitGegen));
+        document.getElementById("pcTabMitGegen").setAttribute("aria-selected", String(mitGegen));
+        document.getElementById("pcBody").hidden = mitGegen;
+        document.getElementById("pcMitGegen").hidden = !mitGegen;
+        if (mitGegen && !pcMitGegenGeladen && pcSpieler) ladeMitGegen(pcSpieler);
+    }
+
+    async function ladeMitGegen(p) {
+        pcMitGegenGeladen = true;
+        const panel = document.getElementById("pcMitGegen");
+        panel.innerHTML = `<p class="pc-note">Lade...</p>`;
+        const anfrage = pcAnfrage;
+        try {
+            const res = await fetch(`/profiles/${p.id}/constellations`);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const daten = await res.json();
+            if (anfrage !== pcAnfrage) return;
+            rendereMitGegen(daten);
+        } catch (e) {
+            if (anfrage !== pcAnfrage) return;
+            console.warn("Mit & Gegen konnte nicht geladen werden", e);
+            pcMitGegenGeladen = false;   // beim nächsten Klick auf den Tab erneut versuchen
+            panel.innerHTML = `<p class="pc-error">Statistik konnte nicht geladen werden.</p>`;
+        }
+    }
+
+    /** Eine Zeile im Raster: Zellen sind Text oder [Klasse, Text]. */
+    function mgZeile(zellen, klasse) {
+        const row = document.createElement("div");
+        row.className = "mg-row" + (klasse ? " " + klasse : "");
+        zellen.forEach(z => {
+            const [cls, text] = Array.isArray(z) ? z : ["", z];
+            const span = document.createElement("span");
+            if (cls) span.className = cls;
+            span.textContent = text;
+            row.appendChild(span);
+        });
+        return row;
+    }
+
+    function mgAbschnitt(titel) {
+        const section = document.createElement("section");
+        section.className = "pc-section";
+        const h = document.createElement("h3");
+        h.textContent = titel;
+        section.appendChild(h);
+        return section;
+    }
+
+    // Sortierung und Filter gelten für alle Karten, bis die Seite neu geladen wird
+    let mgDaten = null;
+    const mgSortierung = { mit: { key: "games", dir: "desc" }, gegen: { key: "games", dir: "desc" } };
+    let mgNurDuelle = false;
+    const MG_SPALTEN = {
+        mit:         [["name", "Mitspieler"], ["games", "Spiele"], ["winRate", "Win%"]],
+        gegen:       [["name", "Gegner"], ["games", "Spiele"], ["winRate", "Win%"], ["duelGames", "Duelle"], ["duelRate", "Win%"]],
+        nurDuelle:   [["name", "Gegner"], ["duelGames", "Duelle"], ["duelRate", "Win%"]]
+    };
+
+    /** Sortiert wie das Leaderboard: Einträge ohne Wert (Win% ohne Spiele) immer unten, dann mehr Spiele, dann Name. */
+    function mgSortiere(liste, { key, dir }) {
+        const faktor = dir === "asc" ? 1 : -1;
+        return [...liste].sort((a, b) => {
+            const nullA = a[key] === null, nullB = b[key] === null;
+            if (nullA !== nullB) return nullA ? 1 : -1;
+            const primaer = key === "name" ? vergleiche(a, b, "name") : (a[key] ?? 0) - (b[key] ?? 0);
+            return faktor * primaer || b.games - a.games || vergleiche(a, b, "name");
+        });
+    }
+
+    /** Kopfzeile mit sortierbaren Spalten. */
+    function mgKopf(spalten, bereich, mitCaret) {
+        const row = document.createElement("div");
+        row.className = "mg-row mg-head";
+        if (mitCaret) row.appendChild(document.createElement("span"));
+        const { key, dir } = mgSortierung[bereich];
+        spalten.forEach(([k, titel]) => {
+            const span = document.createElement("span");
+            if (k === "name") span.className = "mg-name";
+            if (k === key) span.setAttribute("aria-sort", dir === "asc" ? "ascending" : "descending");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = titel;
+            btn.addEventListener("click", () => {
+                const s = mgSortierung[bereich];
+                if (s.key === k) s.dir = s.dir === "asc" ? "desc" : "asc";
+                else mgSortierung[bereich] = { key: k, dir: k === "name" ? "asc" : "desc" };
+                rendereMitGegen(mgDaten);
+            });
+            span.appendChild(btn);
+            row.appendChild(span);
+        });
+        return row;
+    }
+
+    function rendereMitGegen(daten) {
+        mgDaten = daten;
+        const panel = document.getElementById("pcMitGegen");
+        // Aufgeklappte Gegner merken, damit Sortieren/Filtern sie nicht zuklappt
+        const offen = new Set([...panel.querySelectorAll("details[open]")].map(d => d.dataset.id));
+        panel.replaceChildren();
+        if (daten.trackedGames === 0) {
+            panel.innerHTML = `<p class="pc-note">Noch keine Spiele mit Rolle/Seite erfasst. Trage ältere Spiele über „Alte Spiele nachtragen“ im Leaderboard nach.</p>`;
+            return;
+        }
+
+        // Mitspieler
+        const mit = mgAbschnitt("Zusammen im Team");
+        const mitListe = document.createElement("div");
+        mitListe.className = "mg-list";
+        mitListe.appendChild(mgKopf(MG_SPALTEN.mit, "mit", false));
+        const mitspieler = daten.teammates.map(t => {
+            const games = t.wins + t.losses;
+            return { ...t, games, winRate: games > 0 ? t.wins / games : null };
+        });
+        mgSortiere(mitspieler, mgSortierung.mit).forEach(t => {
+            const row = mgZeile([["mg-name", t.name], t.games, winRateText(t.wins, t.games)]);
+            row.title = `${t.wins} W / ${t.losses} L`;
+            mitListe.appendChild(row);
+        });
+        if (mitspieler.length === 0) mitListe.appendChild(mgZeile([["mg-name mg-muted", "Noch keine"], "", ""]));
+        mit.appendChild(mitListe);
+        panel.appendChild(mit);
+
+        // Gegner, aufklappbar mit den Lane-Duellen pro Rolle
+        const gegen = mgAbschnitt("Gegeneinander");
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "mg-toggle";
+        toggle.textContent = "Nur Duelle";
+        toggle.title = "Nur direkte Lane-Duelle zeigen (gleiche Rolle, verschiedene Teams)";
+        toggle.setAttribute("aria-pressed", String(mgNurDuelle));
+        toggle.addEventListener("click", () => {
+            mgNurDuelle = !mgNurDuelle;
+            // Sortierung nach einer ausgeblendeten Spalte auf die passende Duell-Spalte umstellen
+            const s = mgSortierung.gegen;
+            if (mgNurDuelle && s.key === "games") s.key = "duelGames";
+            if (mgNurDuelle && s.key === "winRate") s.key = "duelRate";
+            rendereMitGegen(mgDaten);
+        });
+        gegen.querySelector("h3").after(toggle);
+        gegen.classList.add("mg-section-toggle");
+
+        const gegenListe = document.createElement("div");
+        gegenListe.className = "mg-list mg-opp" + (mgNurDuelle ? " nur-duelle" : "");
+        gegenListe.appendChild(mgKopf(mgNurDuelle ? MG_SPALTEN.nurDuelle : MG_SPALTEN.gegen, "gegen", true));
+        let gegner = daten.opponents.map(o => {
+            const games = o.wins + o.losses;
+            const dW = o.duels.reduce((s, d) => s + d.wins, 0);
+            const dL = o.duels.reduce((s, d) => s + d.losses, 0);
+            return { ...o, games, winRate: games > 0 ? o.wins / games : null,
+                     dW, dL, duelGames: dW + dL, duelRate: dW + dL > 0 ? dW / (dW + dL) : null };
+        });
+        if (mgNurDuelle) gegner = gegner.filter(o => o.duelGames > 0);
+
+        mgSortiere(gegner, mgSortierung.gegen).forEach(o => {
+            const details = document.createElement("details");
+            details.dataset.id = o.profileId;
+            details.open = offen.has(String(o.profileId));
+            const summary = document.createElement("summary");
+            const zellen = mgNurDuelle
+                ? [["mg-caret", "▸"], ["mg-name", o.name], o.duelGames, winRateText(o.dW, o.duelGames)]
+                : [["mg-caret", "▸"], ["mg-name", o.name], o.games, winRateText(o.wins, o.games),
+                   o.duelGames, winRateText(o.dW, o.duelGames)];
+            const row = mgZeile(zellen);
+            row.title = (mgNurDuelle ? `Duelle ${o.dW} W / ${o.dL} L` : `Insgesamt ${o.wins} W / ${o.losses} L`)
+                + " – klicken für die Lane-Duelle pro Rolle";
+            summary.appendChild(row);
+            details.appendChild(summary);
+
+            const duels = document.createElement("div");
+            duels.className = "mg-duels";
+            if (o.duels.length === 0) {
+                const n = document.createElement("p");
+                n.className = "pc-note";
+                n.textContent = "Noch kein direktes Lane-Duell (nie dieselbe Rolle gegeneinander).";
+                duels.appendChild(n);
+            } else {
+                // Gleiche Darstellung wie "Pro Rolle" in der Übersicht, nur Rollen mit Duellen
+                const zeilen = o.duels.map(d => {
+                    const i = ROLLEN_KEYS.indexOf(d.role);
+                    return { wins: d.wins, losses: d.losses, label: roles[i].name, icon: roles[i].icon, cls: "" };
+                });
+                const abschnitt = statistikAbschnitt("", zeilen);
+                abschnitt.querySelector("h3").remove();
+                abschnitt.className = "";
+                duels.appendChild(abschnitt);
+            }
+            details.appendChild(duels);
+            gegenListe.appendChild(details);
+        });
+        if (gegner.length === 0) {
+            const leer = mgZeile(["", ["mg-name mg-muted", mgNurDuelle ? "Noch keine Lane-Duelle" : "Noch keine"]]);
+            gegenListe.appendChild(leer);
+        }
+        gegen.appendChild(gegenListe);
+        panel.appendChild(gegen);
+
+        const note = document.createElement("p");
+        note.className = "pc-note";
+        note.textContent = `Win% aus Sicht von ${pcSpieler.name}. Duell = beide in derselben Rolle in verschiedenen Teams. `
+            + `Grundlage: ${daten.trackedGames} ${daten.trackedGames === 1 ? "Spiel" : "Spiele"} mit Rolle/Seite.`;
+        panel.appendChild(note);
+    }
+
+    function rendereSpielerkarte(p, stats) {
+        const body = document.getElementById("pcBody");
+        body.replaceChildren();
+
+        const summary = document.createElement("div");
+        summary.className = "pc-summary";
+        [["Spiele", p.games], ["W", p.wins], ["L", p.losses], ["Win%", winRateText(p.wins, p.games)]]
+            .forEach(([k, v]) => {
+                const d = document.createElement("div");
+                d.innerHTML = `<div class="v"></div><div class="k"></div>`;
+                d.querySelector(".v").textContent = v;
+                d.querySelector(".k").textContent = k;
+                summary.appendChild(d);
+            });
+        body.appendChild(summary);
+
+        const rollen = ROLLEN_KEYS.map((key, i) => {
+            const s = stats.roles.find(r => r.key === key) || { wins: 0, losses: 0 };
+            return { ...s, label: roles[i].name, icon: roles[i].icon, cls: "" };
+        });
+        const seiten = Object.entries(SEITEN).map(([key, label]) => {
+            const s = stats.sides.find(r => r.key === key) || { wins: 0, losses: 0 };
+            return { ...s, label, cls: "side-" + key.toLowerCase() };
+        });
+        body.appendChild(statistikAbschnitt("Pro Rolle", rollen));
+        body.appendChild(statistikAbschnitt("Pro Seite", seiten));
+
+        const note = document.createElement("p");
+        note.className = "pc-note";
+        const ohneDaten = p.games - stats.trackedGames;
+        note.textContent = stats.trackedGames === 0
+            ? "Noch keine Spiele mit Rolle/Seite erfasst."
+            : ohneDaten > 0
+                ? `${ohneDaten} ältere ${ohneDaten === 1 ? "Spiel" : "Spiele"} ohne Rolle/Seite sind hier nicht enthalten.`
+                : "Win% pro Rolle und Seite aus allen gewerteten Spielen.";
+        body.appendChild(note);
+    }
+
+    /** Abschnitt mit einer Zeile pro Rolle bzw. Seite: Name, Win%-Balken, Anzahl Spiele, Win%. */
+    function statistikAbschnitt(titel, zeilen) {
+        const section = document.createElement("section");
+        section.className = "pc-section";
+        const h = document.createElement("h3");
+        h.textContent = titel;
+        section.appendChild(h);
+
+        zeilen.forEach(z => {
+            const games = z.wins + z.losses;
+            const row = document.createElement("div");
+            row.className = "pc-row " + z.cls + (games === 0 ? " empty" : "");
+
+            const label = document.createElement("span");
+            label.className = "label";
+            if (z.icon) {
+                const img = document.createElement("img");
+                img.src = z.icon;
+                img.alt = "";
+                label.appendChild(img);
+            }
+            label.append(z.label);
+
+            const bar = document.createElement("div");
+            bar.className = "pc-bar";
+            const fill = document.createElement("span");
+            fill.style.width = games > 0 ? (z.wins / games * 100) + "%" : "0";
+            bar.appendChild(fill);
+
+            const anzahl = document.createElement("span");
+            anzahl.className = "games";
+            anzahl.textContent = games + (games === 1 ? " Spiel" : " Spiele");
+            anzahl.title = `${z.wins} W / ${z.losses} L`;
+
+            const rate = document.createElement("span");
+            rate.className = "rate";
+            rate.textContent = winRateText(z.wins, games);
+
+            row.append(label, bar, anzahl, rate);
+            section.appendChild(row);
+        });
+        return section;
+    }
+
+    // ---------- ALTE SPIELE NACHTRAGEN ----------
+    const HI_STATUS = {
+        IMPORTED: "Schon nachgetragen",
+        RECORDED: "In der App erfasst",
+        NO_PROFILES: "Keine Profile"
+    };
+
+    async function zeigeNachtragen() {
+        const dialog = document.getElementById("historyDialog");
+        const list = document.getElementById("hiList");
+        const status = document.getElementById("hiStatus");
+        status.classList.remove("error");
+        status.textContent = "";
+        document.getElementById("hiBtn").disabled = true;
+        list.innerHTML = `<p class="pc-note">Lese Matchverlauf aus dem League-Client...</p>`;
+        if (!dialog.open) dialog.showModal();
+
+        try {
+            const res = await fetch("/history-import");
+            const daten = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(daten.message || "Matchverlauf konnte nicht gelesen werden (HTTP " + res.status + ").");
+            rendereNachtragen(daten);
+        } catch (e) {
+            list.innerHTML = "";
+            const p = document.createElement("p");
+            p.className = "pc-error";
+            p.textContent = e.message;
+            list.appendChild(p);
+        }
+    }
+
+    function rendereNachtragen(spiele) {
+        const list = document.getElementById("hiList");
+        list.replaceChildren();
+        if (spiele.length === 0) {
+            list.innerHTML = `<p class="pc-note">Keine Custom Games im Matchverlauf gefunden.</p>`;
+            return;
+        }
+        const datum = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+        spiele.forEach(g => {
+            const moeglich = g.status === "NEW";
+            const row = document.createElement("label");
+            row.className = "hi-game" + (moeglich ? "" : " off");
+
+            const box = document.createElement("input");
+            box.type = "checkbox";
+            box.value = g.gameId;
+            box.checked = moeglich;
+            box.disabled = !moeglich;
+            box.addEventListener("change", aktualisiereNachtragenButton);
+
+            const meta = document.createElement("div");
+            meta.className = "hi-meta";
+            const wann = document.createElement("span");
+            wann.textContent = datum.format(new Date(g.playedAt)) + " · " + g.durationMinutes + " min";
+            const sieger = document.createElement("span");
+            sieger.className = "win-" + (g.winner || "").toLowerCase();
+            sieger.textContent = g.winner ? SEITEN[g.winner] + " gewinnt" : "";
+            meta.append(wann, sieger);
+            if (!moeglich) {
+                const tag = document.createElement("span");
+                tag.className = "hi-tag";
+                tag.textContent = HI_STATUS[g.status] || g.status;
+                meta.appendChild(tag);
+            }
+
+            const teams = document.createElement("div");
+            teams.className = "hi-teams";
+            ["BLUE", "RED"].forEach(seite => {
+                const ul = document.createElement("ul");
+                ul.className = seite.toLowerCase();
+                g.players.filter(p => p.side === seite).forEach(p => {
+                    const li = document.createElement("li");
+                    const idx = ROLLEN_KEYS.indexOf(p.role);
+                    if (idx >= 0) {
+                        const img = document.createElement("img");
+                        img.src = roles[idx].icon;
+                        img.alt = roles[idx].name;
+                        img.title = roles[idx].name;
+                        li.appendChild(img);
+                    } else {
+                        const q = document.createElement("span");
+                        q.className = "no-role";
+                        q.textContent = "?";
+                        q.title = "Rolle nicht eindeutig erkannt";
+                        li.appendChild(q);
+                    }
+                    if (p.profileName) {
+                        li.append(p.profileName);
+                    } else {
+                        li.classList.add("no-profile");
+                        li.append(p.riotId);
+                        li.title = "Kein Profil – wird nicht nachgetragen";
+                    }
+                    ul.appendChild(li);
+                });
+                teams.appendChild(ul);
+            });
+
+            row.append(box, meta, document.createElement("span"), teams);
+            list.appendChild(row);
+        });
+        aktualisiereNachtragenButton();
+    }
+
+    function gewaehlteSpiele() {
+        return [...document.querySelectorAll("#hiList input:checked")].map(b => Number(b.value));
+    }
+
+    function aktualisiereNachtragenButton() {
+        const n = gewaehlteSpiele().length;
+        const btn = document.getElementById("hiBtn");
+        btn.disabled = n === 0;
+        btn.textContent = n === 1 ? "1 Spiel nachtragen" : n + " Spiele nachtragen";
+    }
+
+    async function trageNach() {
+        const ids = gewaehlteSpiele();
+        if (ids.length === 0) return;
+        const btn = document.getElementById("hiBtn");
+        const status = document.getElementById("hiStatus");
+        btn.disabled = true;
+        status.classList.remove("error");
+        status.textContent = "Trage nach...";
+        try {
+            const res = await fetch("/history-import", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ gameIds: ids })
+            });
+            const daten = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(daten.message || "Nachtragen fehlgeschlagen (HTTP " + res.status + ").");
+            await zeigeNachtragen();
+            status.textContent = `${daten.games} ${daten.games === 1 ? "Spiel" : "Spiele"} nachgetragen.`;
+        } catch (e) {
+            status.classList.add("error");
+            status.textContent = e.message;
+            aktualisiereNachtragenButton();
+        }
+    }
+
+    document.getElementById("historyDialog").addEventListener("click", e => {
+        if (e.target === e.currentTarget) e.currentTarget.close();
+    });
+
+    function schliesseSpielerkarte() {
+        document.getElementById("playerCard").close();
+    }
+
+    // Klick auf den abgedunkelten Hintergrund schließt die Karte (Esc schließt sie automatisch)
+    document.getElementById("playerCard").addEventListener("click", e => {
+        if (e.target === e.currentTarget) schliesseSpielerkarte();
+    });
 
     document.querySelectorAll(".lb-table th[data-key] button").forEach(btn => {
         btn.addEventListener("click", () => {
