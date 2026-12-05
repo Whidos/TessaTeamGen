@@ -32,5 +32,8 @@ build/
 ### VS Code ###
 .vscode/
 
-### Lokale Datenbank ###
-/data/
+### Datenbank ###
+# data/teamgen.mv.db wird mitversioniert, damit alle dieselben Statistiken haben.
+# Lock- und Trace-Dateien bleiben lokal.
+/data/*
+!/data/teamgen.mv.db
