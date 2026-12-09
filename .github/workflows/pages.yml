@@ -72,7 +72,7 @@ jobs:
       - name: Statische Seite zusammenstellen
         run: |
           STATIC=src/main/resources/static
-          cp -r $STATIC/icons $STATIC/Tessa_Logo.png site/
+          cp -r $STATIC/icons $STATIC/Tessa_Logo.png $STATIC/favicon.png $STATIC/apple-touch-icon.png site/
           sed 's|<meta name="teamgen-mode" content="server">|<meta name="teamgen-mode" content="static">|' \
             $STATIC/index.html > site/index.html
           grep -q 'content="static"' site/index.html || { echo "Modus-Marker nicht gefunden"; exit 1; }
