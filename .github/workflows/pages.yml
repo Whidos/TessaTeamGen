@@ -1,0 +1,97 @@
+# Veröffentlicht das Leaderboard als Nur-Lese-Seite auf GitHub Pages.
+# Startet die App mit der Datenbank aus dem Repo, exportiert die Lese-Endpunkte als JSON
+# und stellt index.html im Modus "static" daneben. Die Datenbank im Repo wird dabei nicht verändert.
+name: Leaderboard auf GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - data/teamgen.mv.db
+      - src/main/**
+      - pom.xml
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # für den Zeitpunkt des letzten Datenbank-Commits ("Stand")
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: App bauen
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -q -DskipTests package
+
+      - name: App mit der Datenbank aus dem Repo starten
+        run: |
+          JAR=$(ls target/*.jar | grep -v plain | head -n 1)
+          nohup java -jar "$JAR" --server.port=8080 > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/profiles > /dev/null && exit 0
+            sleep 2
+          done
+          echo "App ist nicht gestartet:"; cat app.log; exit 1
+
+      - name: Daten als JSON exportieren
+        run: |
+          API=http://localhost:8080
+
+          # Ein mitcommitteter Testmodus soll nicht öffentlich erscheinen: hier (nur in der CI-Kopie) beenden
+          if [ "$(curl -sf $API/test-mode | jq -r .active)" = "true" ]; then
+            curl -sf -X POST -H 'Content-Type: application/json' -d '{"active":false}' $API/test-mode > /dev/null
+          fi
+
+          mkdir -p site/data/stats site/data/constellations
+          curl -sf $API/profiles > site/data/profiles.json
+          for id in $(jq -r '.[].id' site/data/profiles.json); do
+            curl -sf $API/profiles/$id/stats          > site/data/stats/$id.json
+            curl -sf $API/profiles/$id/constellations > site/data/constellations/$id.json
+          done
+          echo "{\"generatedAt\":\"$(git log -1 --format=%cI -- data/teamgen.mv.db)\"}" > site/data/meta.json
+          echo "$(jq length site/data/profiles.json) Profile exportiert"
+
+      - name: Statische Seite zusammenstellen
+        run: |
+          STATIC=src/main/resources/static
+          cp -r $STATIC/icons $STATIC/Tessa_Logo.png site/
+          sed 's|<meta name="teamgen-mode" content="server">|<meta name="teamgen-mode" content="static">|' \
+            $STATIC/index.html > site/index.html
+          grep -q 'content="static"' site/index.html || { echo "Modus-Marker nicht gefunden"; exit 1; }
+          touch site/.nojekyll
+
+      - name: App-Log bei Fehler
+        if: failure()
+        run: cat app.log || true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
