@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
+    <!-- "server" = lokale App mit Backend; der GitHub-Pages-Build setzt "static" (nur Leaderboard, liest JSON-Snapshot) -->
+    <meta name="teamgen-mode" content="server">
     <title>Team Generator</title>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
     <style>
@@ -952,6 +954,27 @@
             height: 100%;
             object-fit: contain;
         }
+
+        /* NUR-LESE-ANSICHT (GitHub Pages): nur Leaderboard und Spielerkarten */
+        .result-header p.lb-stand {
+            margin-top: 10px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: none;
+            color: var(--gold-light);
+            opacity: 0.6;
+        }
+
+        body.static-mode .input-section,
+        body.static-mode .divider,
+        body.static-mode #ergebnis,
+        body.static-mode .lb-actions,
+        body.static-mode #leaderboard > .generate-btn,
+        body.static-mode .testmode-bar,
+        body.static-mode #historyDialog,
+        body.static-mode #gachaOverlay {
+            display: none !important;
+        }
     </style>
 </head>
 <body>
@@ -1007,6 +1030,7 @@
     <div class="result-header">
         <p>Statistik</p>
         <h2>Leaderboard</h2>
+        <p class="lb-stand" id="lbStand" hidden></p>
     </div>
     <div class="lb-table-wrap">
         <table class="lb-table">
@@ -1079,12 +1103,26 @@
 </div>
 
 <script>
+    // ---------- BETRIEBSART ----------
+    // Auf GitHub Pages gibt es kein Backend: Die Daten kommen aus einem JSON-Snapshot,
+    // den .github/workflows/pages.yml aus data/teamgen.mv.db erzeugt.
+    const STATIC_MODE = document.querySelector('meta[name="teamgen-mode"]')?.content === "static";
+
+    /** Bildet die Lese-Endpunkte im Nur-Lese-Modus auf die exportierten JSON-Dateien ab. */
+    function api(pfad) {
+        if (!STATIC_MODE) return pfad;
+        if (pfad === "/profiles") return "data/profiles.json";
+        const m = pfad.match(/^\/profiles\/(\d+)\/(stats|constellations)$/);
+        if (m) return `data/${m[2]}/${m[1]}.json`;
+        throw new Error("Im Nur-Lese-Modus nicht verfügbar: " + pfad);
+    }
+
     const roles = [
-        { name: "Toplane", icon: "/icons/top.png" },
-        { name: "Jungle",  icon: "/icons/jungle.png" },
-        { name: "Midlane", icon: "/icons/mid.png" },
-        { name: "ADC",     icon: "/icons/adc.png" },
-        { name: "Support", icon: "/icons/support.png" }
+        { name: "Toplane", icon: "icons/top.png" },
+        { name: "Jungle",  icon: "icons/jungle.png" },
+        { name: "Midlane", icon: "icons/mid.png" },
+        { name: "ADC",     icon: "icons/adc.png" },
+        { name: "Support", icon: "icons/support.png" }
     ];
 
     function zeigeFormular() {
@@ -1136,7 +1174,7 @@
         }
     }
 
-    ladeProfile();
+    if (!STATIC_MODE) ladeProfile();
 
     // ---------- LOBBY-IMPORT ----------
     async function ladeAusLobby() {
@@ -1232,7 +1270,7 @@
         }
     }
 
-    ladeTestmodus();
+    if (!STATIC_MODE) ladeTestmodus();
 
     // ---------- LEADERBOARD ----------
     const lbAndereAnsichten = [".input-section", ".divider", "#ergebnis"];
@@ -1260,7 +1298,7 @@
         const body = document.getElementById("lbBody");
         body.innerHTML = `<tr><td colspan="7" class="lb-empty">Lade...</td></tr>`;
         try {
-            const profiles = await fetch("/profiles").then(r => {
+            const profiles = await fetch(api("/profiles"), { cache: "no-cache" }).then(r => {
                 if (!r.ok) throw new Error("HTTP " + r.status);
                 return r.json();
             });
@@ -1391,7 +1429,7 @@
 
         const anfrage = ++pcAnfrage;
         try {
-            const res = await fetch(`/profiles/${p.id}/stats`);
+            const res = await fetch(api(`/profiles/${p.id}/stats`), { cache: "no-cache" });
             if (!res.ok) throw new Error("HTTP " + res.status);
             const stats = await res.json();
             if (anfrage !== pcAnfrage) return;
@@ -1422,7 +1460,7 @@
         panel.innerHTML = `<p class="pc-note">Lade...</p>`;
         const anfrage = pcAnfrage;
         try {
-            const res = await fetch(`/profiles/${p.id}/constellations`);
+            const res = await fetch(api(`/profiles/${p.id}/constellations`), { cache: "no-cache" });
             if (!res.ok) throw new Error("HTTP " + res.status);
             const daten = await res.json();
             if (anfrage !== pcAnfrage) return;
@@ -2088,6 +2126,26 @@
         setTimeout(() => {
             document.getElementById("ergebnis").scrollIntoView({ behavior: "smooth", block: "start" });
         }, 100);
+    }
+
+    // ---------- NUR-LESE-ANSICHT (GitHub Pages) ----------
+    async function zeigeStand() {
+        try {
+            const { generatedAt } = await fetch("data/meta.json", { cache: "no-cache" }).then(r => r.json());
+            const stand = new Date(generatedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
+            const el = document.getElementById("lbStand");
+            el.textContent = "Stand: " + stand;
+            el.hidden = false;
+        } catch (e) {
+            console.warn("Stand des Snapshots konnte nicht geladen werden", e);
+        }
+    }
+
+    if (STATIC_MODE) {
+        document.body.classList.add("static-mode");
+        document.title = "Leaderboard – Team Generator";
+        zeigeLeaderboard();
+        zeigeStand();
     }
 </script>
 
