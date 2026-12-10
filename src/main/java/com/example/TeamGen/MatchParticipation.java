@@ -57,13 +57,26 @@ public class MatchParticipation {
     @Column(length = 64)
     private String matchKey;
 
+    /**
+     * LP-Änderung des Spielers durch dieses Spiel. {@code null} bei nachgetragenen Spielen und bei allem,
+     * was vor dieser Spalte gewertet wurde – dann ist die Bewegung im Leaderboard für diesen Abend unbekannt.
+     */
+    private Integer lpChange;
+
     protected MatchParticipation() {
         // für JPA
     }
 
-    /** Ein gerade in der App gewertetes Spiel. */
+    /** Ein in der App gewertetes Spiel ohne bekannte LP-Änderung. */
     public MatchParticipation(Long profileId, Role role, Side side, boolean win, boolean testMode, String matchKey) {
         this(profileId, role, side, win, testMode, Instant.now(), null, matchKey);
+    }
+
+    /** Ein gerade in der App gewertetes Spiel mit seiner LP-Änderung. */
+    public MatchParticipation(Long profileId, Role role, Side side, boolean win, boolean testMode, String matchKey,
+                              int lpChange) {
+        this(profileId, role, side, win, testMode, Instant.now(), null, matchKey);
+        this.lpChange = lpChange;
     }
 
     /** Ein aus dem Matchverlauf nachgetragenes Spiel. */
@@ -93,6 +106,7 @@ public class MatchParticipation {
     public Instant getPlayedAt() { return playedAt; }
     public Long getGameId() { return gameId; }
     public String getMatchKey() { return matchKey; }
+    public Integer getLpChange() { return lpChange; }
 
     void assignMatchKey(String matchKey) { this.matchKey = matchKey; }
 }

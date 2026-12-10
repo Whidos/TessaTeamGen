@@ -3,6 +3,8 @@ package com.example.TeamGen;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -131,13 +133,15 @@ public class ProfileService {
         Map<Profile, int[]> recorded = new LinkedHashMap<>();   // Profil → {lpChange, placement ? 1 : 0}
         winnerProfiles.forEach((p, role) -> {
             boolean placement = p.isInPlacements();
-            recorded.put(p, new int[] { p.recordWin(lp), placement ? 1 : 0 });
-            participations.save(new MatchParticipation(p.getId(), role, winnerSide, true, testMode, matchKey));
+            int change = p.recordWin(lp);
+            recorded.put(p, new int[] { change, placement ? 1 : 0 });
+            participations.save(new MatchParticipation(p.getId(), role, winnerSide, true, testMode, matchKey, change));
         });
         loserProfiles.forEach((p, role) -> {
             boolean placement = p.isInPlacements();
-            recorded.put(p, new int[] { p.recordLoss(lp), placement ? 1 : 0 });
-            participations.save(new MatchParticipation(p.getId(), role, loserSide, false, testMode, matchKey));
+            int change = p.recordLoss(lp);
+            recorded.put(p, new int[] { change, placement ? 1 : 0 });
+            participations.save(new MatchParticipation(p.getId(), role, loserSide, false, testMode, matchKey, change));
         });
 
         // Grandmaster/Challenger erst nach dem Spiel vergeben – die Platzierung kann sich geändert haben
@@ -302,10 +306,114 @@ public class ProfileService {
         return Optional.of(new Constellations(profileId, own.size(), teammates, opponents));
     }
 
-    /** Alle Profile (nach Name), mit Grandmaster/Challenger nach aktueller Platzierung. */
+    /** Alle Profile (nach Name), mit Grandmaster/Challenger nach aktueller Platzierung und ihrer Geschichte. */
     public List<Profile> findAll() {
         List<Profile> all = repository.findAllByOrderByNameAsc();
         assignApexTiers(all);
+        Map<Long, PlayerStory> stories = stories(all, participations.findAll());
+        all.forEach(p -> p.setStory(stories.get(p.getId())));
         return all;
+    }
+
+    /** Spiele mit weniger Abstand als diesem gehören zum selben Spieleabend. */
+    static final Duration NIGHT_GAP = Duration.ofHours(6);
+
+    /** So viele letzte Ergebnisse zeigt das Leaderboard als Form. */
+    static final int FORM_GAMES = 5;
+
+    /**
+     * Was das Leaderboard über einen Spieler erzählt.
+     *
+     * @param form        letzte Ergebnisse, älteste zuerst ("W" oder "L"), höchstens {@link #FORM_GAMES}
+     * @param streak      aktuelle Serie: positiv = Siege in Folge, negativ = Niederlagen in Folge
+     * @param nightGames  Spiele des Spielers am letzten Spieleabend
+     * @param lpDelta     LP-Änderung am letzten Spieleabend; {@code null}, wenn unbekannt
+     * @param placeDelta  gewonnene (positiv) oder verlorene Plätze seit Beginn des Abends; {@code null}, wenn
+     *                    unbekannt oder der Spieler vorher keinen Platz hatte
+     * @param newTonight  erste Spiele am letzten Abend, vorher ohne Platz
+     * @param nightStart  erstes Spiel des letzten Spieleabends (für alle Spieler gleich), {@code null} ohne Spiele
+     * @param nightEnd    letztes Spiel des letzten Spieleabends
+     */
+    public record PlayerStory(String form, int streak, int nightGames, Integer lpDelta, Integer placeDelta,
+                              boolean newTonight, Instant nightStart, Instant nightEnd) {}
+
+    /**
+     * Form, Serie und Bewegung seit Beginn des letzten Spieleabends für alle Profile.
+     * Der Abend sind alle Spiele am Ende, zwischen denen jeweils weniger als {@link #NIGHT_GAP} liegt.
+     * Die Plätze werden wie im Leaderboard gezählt (Elo, mehr Spiele, Name; nur Spieler mit Spielen).
+     * Die Bewegung ist nur bekannt, wenn jedes Spiel des Abends seine LP-Änderung gespeichert hat.
+     */
+    static Map<Long, PlayerStory> stories(Collection<Profile> profiles, Collection<MatchParticipation> games) {
+        List<MatchParticipation> sorted = new ArrayList<>(games);
+        sorted.sort(Comparator.comparing(MatchParticipation::getPlayedAt)
+                .thenComparing(MatchParticipation::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        // Beginn des letzten Abends: rückwärts, bis eine Lücke von NIGHT_GAP oder mehr kommt
+        Instant nightStart = null, nightEnd = null;
+        if (!sorted.isEmpty()) {
+            nightEnd = sorted.get(sorted.size() - 1).getPlayedAt();
+            nightStart = nightEnd;
+            for (int i = sorted.size() - 1; i > 0; i--) {
+                Instant earlier = sorted.get(i - 1).getPlayedAt();
+                if (Duration.between(earlier, sorted.get(i).getPlayedAt()).compareTo(NIGHT_GAP) >= 0) break;
+                nightStart = earlier;
+            }
+        }
+
+        Map<Long, List<MatchParticipation>> byProfile = new HashMap<>();
+        for (MatchParticipation m : sorted) byProfile.computeIfAbsent(m.getProfileId(), id -> new ArrayList<>()).add(m);
+
+        boolean movementKnown = nightStart != null;
+        Map<Long, int[]> night = new HashMap<>();   // Profil → {Spiele, LP} am Abend
+        for (MatchParticipation m : sorted) {
+            if (nightStart == null || m.getPlayedAt().isBefore(nightStart)) continue;
+            if (m.getLpChange() == null) movementKnown = false;
+            int[] n = night.computeIfAbsent(m.getProfileId(), id -> new int[2]);
+            n[0]++;
+            n[1] += m.getLpChange() == null ? 0 : m.getLpChange();
+        }
+
+        Map<Long, Integer> placeNow = places(profiles, p -> p.getElo(), Profile::getGamesPlayed);
+        Map<Long, Integer> placeBefore = places(profiles,
+                p -> p.getElo() - night.getOrDefault(p.getId(), new int[2])[1],
+                p -> p.getGamesPlayed() - night.getOrDefault(p.getId(), new int[2])[0]);
+
+        Map<Long, PlayerStory> result = new HashMap<>();
+        for (Profile p : profiles) {
+            List<MatchParticipation> own = byProfile.getOrDefault(p.getId(), List.of());
+            StringBuilder form = new StringBuilder();
+            for (MatchParticipation m : own.subList(Math.max(0, own.size() - FORM_GAMES), own.size())) {
+                form.append(m.isWin() ? 'W' : 'L');
+            }
+            int streak = 0;
+            for (int i = own.size() - 1; i >= 0; i--) {
+                boolean win = own.get(i).isWin();
+                if (streak != 0 && (streak > 0) != win) break;
+                streak += win ? 1 : -1;
+            }
+
+            int[] n = night.getOrDefault(p.getId(), new int[2]);
+            Integer now = placeNow.get(p.getId()), before = placeBefore.get(p.getId());
+            boolean newTonight = movementKnown && now != null && before == null;
+            Integer placeDelta = movementKnown && now != null && before != null ? before - now : null;
+            Integer lpDelta = movementKnown ? n[1] : null;
+            result.put(p.getId(), new PlayerStory(form.toString(), streak, n[0], lpDelta, placeDelta,
+                    newTonight, nightStart, nightEnd));
+        }
+        return result;
+    }
+
+    /** Platz 1, 2, … nach Elo, dann mehr Spiele, dann Name – nur für Spieler mit mindestens einem Spiel. */
+    private static Map<Long, Integer> places(Collection<Profile> profiles,
+                                             java.util.function.ToIntFunction<Profile> elo,
+                                             java.util.function.ToIntFunction<Profile> games) {
+        List<Profile> ranked = new ArrayList<>();
+        for (Profile p : profiles) if (games.applyAsInt(p) > 0) ranked.add(p);
+        ranked.sort(Comparator.comparingInt(elo).reversed()
+                .thenComparing(Comparator.comparingInt(games).reversed())
+                .thenComparing(p -> Profile.keyOf(p.getName())));
+        Map<Long, Integer> place = new HashMap<>();
+        for (int i = 0; i < ranked.size(); i++) place.put(ranked.get(i).getId(), i + 1);
+        return place;
     }
 }

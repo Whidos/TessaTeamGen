@@ -27,6 +27,29 @@
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
+        /* Browser-Oberflächen in den Farben der Seite */
+        html { scrollbar-color: var(--gold-dark) var(--bg); }
+        ::selection { background: rgba(200, 155, 60, 0.35); color: var(--gold-light); }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-delay: 0s !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        /* Nur für Screenreader */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
         body {
             background-color: var(--bg);
             background-image:
@@ -156,6 +179,12 @@
             min-height: calc(100vh - 280px);
         }
 
+        /* Host-Bildschirm am Spieleabend: Platz für Form und Serie, lesbar quer durch den Raum */
+        @media (min-width: 1280px) {
+            #leaderboard { max-width: 1080px; }
+            .lb-table { font-size: 16px; }
+        }
+
         .lb-table-wrap {
             background: var(--panel);
             border: 1px solid var(--border);
@@ -177,7 +206,7 @@
             text-transform: uppercase;
             color: var(--text-muted);
             text-align: right;
-            padding: 14px 16px;
+            padding: 14px 12px;
             border-bottom: 1px solid var(--gold-dark);
             white-space: nowrap;
         }
@@ -199,11 +228,18 @@
             text-align: center;
         }
 
+        @media (min-width: 821px) {
+            /* all: inherit erbt sonst display und width (z. B. 1 % der Form-Spalte) vom th */
+            .lb-table th button { display: inline; width: auto; position: relative; }
+            .lb-table th button::after { position: absolute; left: 100%; top: 0; }
+        }
+        .lb-table th button:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
         .lb-table th[aria-sort="ascending"] button::after { content: '▲'; }
         .lb-table th[aria-sort="descending"] button::after { content: '▼'; }
 
         .lb-table td {
-            padding: 10px 16px;
+            padding: 10px 12px;
             border-bottom: 1px solid var(--border);
             text-align: right;
             font-variant-numeric: tabular-nums;
@@ -221,6 +257,88 @@
         .lb-table th[data-key="elo"] { text-align: left; }
         .lb-table td.elo .placement-tag { float: right; margin-left: 12px; }
         .lb-table .lp { color: var(--text-muted); font-weight: 400; }
+        /* Name linksbündig: dahinter hängen Serie und Form */
+        .lb-table td.name, .lb-table th[data-key="name"] { text-align: left; }
+        .lb-table td.name { white-space: nowrap; }
+
+        /* ---------- Geschichte des Abends: Bewegung, Serie, Form ---------- */
+        .ico {
+            width: 1em;
+            height: 1em;
+            flex: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vertical-align: -0.14em;
+        }
+        /* Plätze gewonnen/verloren seit Beginn des Abends: Pfeil + Zahl, nie nur Farbe */
+        .lb-table th.move, .lb-table td.move { width: 1%; padding-left: 0; text-align: left; }
+        .move-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        .move-tag.up   { color: #2FC27E; }
+        .move-tag.down { color: var(--red); }
+        .move-tag.neu {
+            padding: 0 5px;
+            font-size: 12px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--gold);
+            border: 1px solid var(--gold-dark);
+        }
+        /* LP seit Beginn des Abends, unter dem Rang */
+        .lp-delta {
+            display: block;
+            clear: both;   /* unter das Placement-Badge, nicht daneben */
+            font-size: 13px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+        }
+        .lp-delta.plus  { color: #2FC27E; }
+        .lp-delta.minus { color: var(--red); }
+        /* Serie ab 3: Flamme für Siege, Frost für Niederlagen */
+        .streak {
+            margin-left: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .streak .ico { margin-right: 4px; }
+        .streak.hot  { color: #F2A33A; }
+        .streak.cold { color: #9CC9D9; }
+        .streak .ico { width: 1.15em; height: 1.15em; }
+        /* Form: letzte 5 Spiele, älteste zuerst */
+        .form {
+            display: inline-flex;
+            gap: 3px;
+            vertical-align: 0.1em;
+        }
+        .lb-table th.form-col, .lb-table td.form-col { width: 1%; text-align: left; white-space: nowrap; }
+        .form > span {
+            display: inline-grid;
+            place-items: center;
+            width: 18px;
+            height: 18px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1;
+            border: 1px solid;
+        }
+        .form .fw { color: var(--blue); border-color: rgba(11, 196, 227, 0.45); background: rgba(11, 196, 227, 0.08); }
+        .form .fl { color: var(--red);  border-color: rgba(232, 64, 87, 0.45);  background: rgba(232, 64, 87, 0.08); }
+        .lb-night {
+            margin: 0 0 10px;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
 
         /* Rangfarben (angelehnt an die LoL-Emblemfarben) */
         .tier-iron     { color: #8E8580; }
@@ -452,6 +570,27 @@
         .pc-row.side-blue .label { color: var(--blue); }
         .pc-row.side-red  .label { color: var(--red); }
 
+        .pc-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+        .pc-form .form { gap: 4px; }
+        .pc-form .form > span { width: 26px; height: 26px; font-size: 14px; }
+        .pc-form .streak { margin-left: 0; font-size: 15px; }
+        .pc-abend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 15px; }
+        .pc-abend .k { color: var(--text-muted); font-weight: 400; }
+        .pc-abend .lp-delta { display: inline; font-size: 15px; }
+        .pc-rival {
+            display: grid;
+            grid-template-columns: 110px minmax(0, 1fr) auto;
+            align-items: baseline;
+            gap: 12px;
+            padding: 6px 0;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .pc-rival .k { color: var(--text-muted); font-weight: 400; font-size: 14px; }
+        .pc-rival .lb-name { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pc-rival .rec .w { color: var(--blue); margin-right: 6px; }
+        .pc-rival .rec .l { color: var(--red); }
+
         .pc-note {
             padding: 12px 24px 20px;
             font-size: 14px;
@@ -459,6 +598,9 @@
             color: var(--text-muted);
         }
         .pc-error { padding: 24px; color: var(--red); }
+        .retry { display: block; margin: 12px auto 0; }
+        .pc-error .retry { margin-left: 0; }
+        .player-card { scrollbar-color: var(--gold-dark) var(--panel); }
 
         .lb-empty {
             text-align: center;
@@ -1079,6 +1221,13 @@
             font-variant-numeric: tabular-nums;
         }
         .podium-record .w { color: var(--blue); }
+        .podium-move {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .podium-move .lp-delta { display: inline; font-size: 14px; }
         .podium-record .l { color: var(--red); }
 
         /* HANDY: Leaderboard für schmale Bildschirme neu gedacht, nicht nur verkleinert */
@@ -1139,7 +1288,7 @@
                 color: var(--text-muted);
             }
             .lb-table th { display: block; padding: 0; border: none; letter-spacing: 0.08em; }
-            .lb-table th:first-child { display: none; }
+            .lb-table th:first-child, .lb-table th.move { display: none; }
             .lb-table th button {
                 display: flex;
                 align-items: center;
@@ -1154,7 +1303,6 @@
             .lb-table th[aria-sort] button { border-color: var(--gold); color: var(--gold); }
             .lb-table th button::after { width: auto; }
             .lb-table th[aria-sort] button::after { margin-left: 4px; }
-            .lb-table th button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
             /* Zeile 1: Platz · Name · Win%   Zeile 2: Rang · W · L · Spiele */
             .lb-table tbody tr {
@@ -1171,16 +1319,22 @@
             .lb-table tbody tr:active { background: rgba(200, 155, 60, 0.06); }
             .lb-table td { display: block; padding: 0; border: none; }
             .lb-table td.rank { grid-row: 1; grid-column: 1; width: auto; }
-            .lb-table td:nth-child(2) {
+            .lb-table td.name {
                 grid-row: 1;
                 grid-column: 2 / 5;
+                display: flex;
+                align-items: baseline;
                 min-width: 0;
-                overflow: hidden;
-                text-overflow: ellipsis;
                 white-space: nowrap;
                 text-align: left;
                 font-size: 17px;
             }
+            .lb-table td.name .lb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+            .lb-table td.name .streak { flex: none; margin-left: 8px; }
+            /* Form nur auf der Karte; LP des Abends ebenso */
+            .lb-table .form-col, .lb-table td.elo .lp-delta { display: none; }
+            .lb-table td.move { grid-row: 2; grid-column: 1; width: auto; padding: 0; font-size: 13px; }
+            .lb-table td.move .move-tag.neu { padding: 0; border: none; letter-spacing: 0; text-transform: none; }
             .lb-table td.rate { grid-row: 1; grid-column: 5; font-size: 17px; }
             .lb-table td.elo { grid-row: 2; grid-column: 2; white-space: normal; font-size: 14px; }
             .lb-table td.elo .placement-tag { float: none; display: inline-block; margin: 2px 0 0 6px; white-space: nowrap; }
@@ -1191,11 +1345,12 @@
             .lb-table td.w::after { content: ' W'; }
             .lb-table td.l::after { content: ' L'; }
             .lb-table td.games::after { content: ' Spiele'; }
+            .lb-table td.games.eins::after { content: ' Spiel'; }
             .lb-table td.lb-empty { grid-column: 1 / -1; padding: 28px 0; }
 
             /* Ganze Zeile antippbar; der Namens-Button bleibt das eigentliche Bedienelement */
-            .lb-name { border-bottom: none; }
-            .lb-name::after { content: ''; position: absolute; inset: 0; }
+            .lb-table .lb-name { border-bottom: none; }
+            .lb-table .lb-name::after { content: ''; position: absolute; inset: 0; }
 
         }
 
@@ -1235,15 +1390,6 @@
         }
 
         /* NUR-LESE-ANSICHT (GitHub Pages): nur Leaderboard und Spielerkarten */
-        .result-header p.lb-stand {
-            margin-top: 10px;
-            font-size: 12px;
-            letter-spacing: 1px;
-            text-transform: none;
-            color: var(--gold-light);
-            opacity: 0.6;
-        }
-
         body.static-mode .input-section,
         body.static-mode .divider,
         body.static-mode #ergebnis,
@@ -1308,16 +1454,19 @@
 <section id="leaderboard">
     <div class="result-header">
         <h2>Leaderboard</h2>
-        <p class="lb-stand" id="lbStand" hidden></p>
     </div>
     <!-- Top 3 nach Rang; die Tabelle darunter beginnt in der Standardsortierung bei Platz 4 -->
     <ol class="podium" id="lbPodium" aria-label="Top 3"></ol>
+    <p class="lb-night" id="lbNight" hidden></p>
     <div class="lb-table-wrap">
         <table class="lb-table">
+            <caption class="sr-only">Rangliste aller Spieler</caption>
             <thead>
             <tr>
-                <th scope="col">#</th>
+                <th scope="col" title="Platz in der Rangliste (nach Rang), unabhängig von der Sortierung"><span aria-hidden="true">#</span><span class="sr-only">Platz</span></th>
+                <th scope="col" class="move" title="Plätze gewonnen oder verloren seit Beginn des Spieleabends"><span class="sr-only">Bewegung am Spieleabend</span></th>
                 <th scope="col" data-key="name"><button type="button">Name</button></th>
+                <th scope="col" class="form-col" data-key="form" title="Letzte 5 Spiele, das neueste rechts. Sortiert nach Siegen; bei Gleichstand zählen neuere Siege mehr"><button type="button">Form</button></th>
                 <th scope="col" data-key="elo"><button type="button">Rank</button></th>
                 <th scope="col" data-key="wins"><button type="button">W</button></th>
                 <th scope="col" data-key="losses"><button type="button">L</button></th>
@@ -1577,7 +1726,7 @@
 
     async function ladeLeaderboard() {
         const body = document.getElementById("lbBody");
-        body.innerHTML = `<tr><td colspan="7" class="lb-empty">Lade...</td></tr>`;
+        body.innerHTML = `<tr><td colspan="9" class="lb-empty">Lade...</td></tr>`;
         try {
             const profiles = await fetch(api("/profiles"), { cache: "no-cache" }).then(r => {
                 if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1594,13 +1743,21 @@
                     winRate: games > 0 ? p.wins / games : null,
                     elo: p.elo,
                     rank: p.rank,
-                    placementGamesLeft: p.placementGamesLeft
+                    placementGamesLeft: p.placementGamesLeft,
+                    story: p.story || null,   // fehlt in älteren Snapshots
+                    form: formWert(p.story)
                 };
             });
             rendereLeaderboard();
         } catch (e) {
             console.warn("Leaderboard konnte nicht geladen werden", e);
-            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Leaderboard konnte nicht geladen werden.</td></tr>`;
+            const td = document.createElement("td");
+            td.colSpan = 9;
+            td.className = "lb-empty";
+            td.append(fehlerMitRetry("Leaderboard konnte nicht geladen werden. Besteht die Verbindung?", ladeLeaderboard));
+            const tr = document.createElement("tr");
+            tr.append(td);
+            body.replaceChildren(tr);
         }
     }
 
@@ -1612,17 +1769,63 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    /**
+     * Sortierwert der Form: zuerst die Anzahl Siege, bei Gleichstand zählen neuere Siege mehr.
+     * Jeder Sieg setzt ein Bit nach Aktualität (neuestes Spiel = höchstes Bit), die Siege zählen darüber.
+     * Ohne erfasste Spiele null – solche Spieler landen beim Sortieren immer unten.
+     */
+    function formWert(story) {
+        const form = story ? story.form : "";
+        if (!form) return null;
+        let siege = 0, aktualitaet = 0;
+        [...form].reverse().forEach((c, alter) => {   // alter 0 = neuestes Spiel
+            if (c !== "W") return;
+            siege++;
+            aktualitaet += 1 << (FORM_SPIELE - 1 - alter);
+        });
+        return siege * (1 << FORM_SPIELE) + aktualitaet;
+    }
+    const FORM_SPIELE = 5;   // wie ProfileService.FORM_GAMES
+
+    /** Anteil als "75,0 %". */
+    const prozent = anteil => (anteil * 100).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " %";
+
+    /** Fehlermeldung mit "Erneut versuchen". */
+    function fehlerMitRetry(text, nochmal) {
+        const frag = document.createDocumentFragment();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lobby-btn retry";
+        btn.textContent = "Erneut versuchen";
+        btn.addEventListener("click", nochmal);
+        frag.append(text, btn);
+        return frag;
+    }
+
     function vergleiche(a, b, key) {
         if (key === "name") return a.name.localeCompare(b.name, "de", { sensitivity: "base" });
         return a[key] - b[key];   // null-Werte sortiert rendereLeaderboard() vorher aus
     }
 
+    /**
+     * Die Rangliste: Spieler mit mindestens einem Spiel, nach Rang (Elo), dann mehr Spiele, dann Name.
+     * Daraus kommen das Podest und die Platz-Spalte – beide zeigen also immer dieselbe Wertung,
+     * egal wonach die Tabelle gerade sortiert ist.
+     */
+    function rangliste() {
+        return lbDaten
+            .filter(p => p.games > 0)
+            .sort((a, b) => b.elo - a.elo || b.games - a.games || vergleiche(a, b, "name"));
+    }
+
     function rendereLeaderboard() {
         const { key, dir } = lbSortierung;
         const faktor = dir === "asc" ? 1 : -1;
+        const platz = new Map(rangliste().map((p, i) => [p, i + 1]));
+        const ohneWertung = p => key === "elo" ? p.games === 0 : p[key] === null;
         const sortiert = [...lbDaten].sort((a, b) => {
-            // Spieler ohne Spiele (Win% = null) landen immer unten
-            const nullA = a[key] === null, nullB = b[key] === null;
+            // Spieler ohne Wertung landen immer unten: ohne Spiele kein Rang und keine Win%
+            const nullA = ohneWertung(a), nullB = ohneWertung(b);
             if (nullA !== nullB) return nullA ? 1 : -1;
             return faktor * vergleiche(a, b, key)
                 || b.games - a.games
@@ -1634,18 +1837,18 @@
             else th.removeAttribute("aria-sort");
         });
 
+        rendereAbend();
         const podest = renderePodest();
         // In der Standardsortierung (Rang absteigend) stehen die Top 3 schon auf dem Podest
         const standard = key === "elo" && dir === "desc";
         const zeilen = standard ? sortiert.filter(p => !podest.includes(p)) : sortiert;
-        const startPlatz = standard ? podest.length : 0;
 
         const body = document.getElementById("lbBody");
         if (sortiert.length === 0) {
-            body.innerHTML = `<tr><td colspan="7" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
+            body.innerHTML = `<tr><td colspan="9" class="lb-empty">Noch keine Profile vorhanden.</td></tr>`;
             return;
         }
-        body.replaceChildren(...zeilen.map((p, i) => {
+        body.replaceChildren(...zeilen.map(p => {
             const tr = document.createElement("tr");
             const nameBtn = document.createElement("button");
             nameBtn.type = "button";
@@ -1653,14 +1856,23 @@
             nameBtn.textContent = p.name;
             nameBtn.title = "Spielerkarte öffnen";
             nameBtn.addEventListener("click", () => zeigeSpielerkarte(p));
+            const nameZelle = document.createDocumentFragment();
+            nameZelle.append(nameBtn);
+            const serie = serieEl(p);
+            if (serie) nameZelle.append(serie);
+            const rang = rangZelle(p);
+            const lpHeute = lpHeuteEl(p);
+            if (lpHeute) rang.append(lpHeute);
             const zellen = [
-                ["rank", startPlatz + i + 1],
-                ["", nameBtn],
-                ["elo", rangZelle(p)],
+                ["rank", platz.get(p) ?? "–"],
+                ["move", bewegungEl(p) ?? ""],
+                ["name", nameZelle],
+                ["form-col", formEl(p) ?? ""],
+                ["elo", rang],
                 ["w", p.wins],
                 ["l", p.losses],
-                ["rate", p.winRate === null ? "–" : (p.winRate * 100).toFixed(1) + " %"],
-                ["games", p.games]
+                ["rate", p.winRate === null ? "–" : prozent(p.winRate)],
+                [p.games === 1 ? "games eins" : "games", p.games]
             ];
             zellen.forEach(([cls, inhalt]) => {
                 const td = document.createElement("td");
@@ -1678,10 +1890,7 @@
      * unabhängig von der Sortierung der Tabelle. Gibt die Spieler auf dem Podest zurück.
      */
     function renderePodest() {
-        const top = lbDaten
-            .filter(p => p.games > 0)
-            .sort((a, b) => b.elo - a.elo || b.games - a.games || vergleiche(a, b, "name"))
-            .slice(0, 3);
+        const top = rangliste().slice(0, 3);
         document.getElementById("lbPodium").replaceChildren(...top.map((p, i) => {
             const li = document.createElement("li");
             li.className = "podium-place p" + (i + 1);
@@ -1713,14 +1922,127 @@
             l.className = "l";
             l.textContent = p.losses + " L";
             const rate = document.createElement("span");
-            rate.textContent = (p.winRate * 100).toFixed(1) + " %";
+            rate.textContent = prozent(p.winRate);
             bilanz.append(w, l, rate);
 
             karte.append(platz, name, rang, bilanz);
+            const bewegung = bewegungEl(p), lpHeute = lpHeuteEl(p);
+            if (bewegung || lpHeute) {
+                const zeile = document.createElement("span");
+                zeile.className = "podium-move";
+                if (bewegung) zeile.append(bewegung);
+                if (lpHeute) zeile.append(lpHeute);
+                karte.append(zeile);
+            }
             li.append(karte);
             return li;
         }));
         return top;
+    }
+
+    // ---------- GESCHICHTE DES ABENDS ----------
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const ICONS = {
+        hoch: '<path d="M3.5 10.5 8 6l4.5 4.5"/>',
+        runter: '<path d="M3.5 5.5 8 10l4.5-4.5"/>',
+        flamme: '<path d="M8 1.75c.4 2.6 4 3.9 4 7.6a4 4 0 0 1-8 0c0-1.7.9-2.9 1.9-3.7.1 1.4.7 2.2 1.5 2.6C7.1 5.85 7.4 3.75 8 1.75z"/>',
+        frost: '<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.2 2.9 8 4.3l1.8-1.4M6.2 13.1 8 11.7l1.8 1.4"/>'
+    };
+    function icon(name) {
+        const svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("viewBox", "0 0 16 16");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("class", "ico");
+        svg.innerHTML = ICONS[name];
+        return svg;
+    }
+    const mitVorzeichen = n => (n > 0 ? "+" : n < 0 ? "\u2212" : "\u00b1") + Math.abs(n);
+
+    /** Plätze gewonnen/verloren seit Beginn des Abends, "neu" bei den ersten Spielen; sonst null. */
+    function bewegungEl(p) {
+        const s = p.story;
+        if (!s) return null;
+        const el = document.createElement("span");
+        if (s.newTonight) {
+            el.className = "move-tag neu";
+            el.textContent = "neu";
+            el.title = "Am Spieleabend zum ersten Mal gewertet";
+            return el;
+        }
+        if (!s.placeDelta) return null;
+        const hoch = s.placeDelta > 0, n = Math.abs(s.placeDelta);
+        el.className = "move-tag " + (hoch ? "up" : "down");
+        el.append(icon(hoch ? "hoch" : "runter"), String(n));
+        el.title = `${n} ${n === 1 ? "Platz" : "Plätze"} ${hoch ? "gewonnen" : "verloren"} am Spieleabend`;
+        const sr = document.createElement("span");
+        sr.className = "sr-only";
+        sr.textContent = hoch ? " hoch" : " runter";
+        el.append(sr);
+        return el;
+    }
+
+    /** LP seit Beginn des Abends, nur wenn der Spieler mitgespielt hat; sonst null. */
+    function lpHeuteEl(p) {
+        const s = p.story;
+        if (!s || s.nightGames === 0 || s.lpDelta === null) return null;
+        const el = document.createElement("span");
+        el.className = "lp-delta" + (s.lpDelta > 0 ? " plus" : s.lpDelta < 0 ? " minus" : "");
+        el.textContent = mitVorzeichen(s.lpDelta) + " LP";
+        el.title = `LP am Spieleabend (${s.nightGames} ${s.nightGames === 1 ? "Spiel" : "Spiele"})`;
+        return el;
+    }
+
+    /** Serie ab 3 Siegen oder Niederlagen in Folge; sonst null. */
+    function serieEl(p) {
+        const n = p.story ? p.story.streak : 0;
+        if (Math.abs(n) < 3) return null;
+        const el = document.createElement("span");
+        el.className = "streak " + (n > 0 ? "hot" : "cold");
+        el.append(icon(n > 0 ? "flamme" : "frost"), `${Math.abs(n)}er-${n > 0 ? "Serie" : "Flaute"}`);
+        el.title = `${Math.abs(n)} ${n > 0 ? "Siege" : "Niederlagen"} in Folge`;
+        return el;
+    }
+
+    /** Letzte Spiele als W/L-Kästchen, älteste zuerst; ohne erfasste Spiele null. */
+    function formEl(p) {
+        const form = p.story ? p.story.form : "";
+        if (!form) return null;
+        const el = document.createElement("span");
+        el.className = "form";
+        el.title = "Form: letzte Spiele, das neueste rechts";
+        [...form].forEach(c => {
+            const k = document.createElement("span");
+            k.className = c === "W" ? "fw" : "fl";
+            k.textContent = c;
+            el.append(k);
+        });
+        const sr = document.createElement("span");
+        sr.className = "sr-only";
+        sr.textContent = "Form: " + [...form].map(c => c === "W" ? "Sieg" : "Niederlage").join(", ");
+        el.setAttribute("aria-hidden", "true");
+        const wrap = document.createElement("span");
+        wrap.append(el, sr);
+        return wrap;
+    }
+
+    const abendIstHeute = s => !!s.nightEnd && new Date(s.nightEnd).toDateString() === new Date().toDateString();
+
+    /** Welcher Abend die Bewegung bestimmt: "heute seit 19:40 Uhr" oder der letzte Abend mit Datum. */
+    function rendereAbend() {
+        const el = document.getElementById("lbNight");
+        const s = (lbDaten.find(p => p.story) || {}).story;
+        el.hidden = !s;
+        if (!s) return;
+        el.replaceChildren();
+        const bekannt = s.nightEnd && lbDaten.some(p => p.story && p.story.lpDelta !== null);
+        if (!bekannt) {
+            el.textContent = "Bewegung wird ab dem nächsten Spieleabend angezeigt.";
+            return;
+        }
+        const start = new Date(s.nightStart), ende = new Date(s.nightEnd);
+        el.append(abendIstHeute(s)
+            ? `Bewegung heute, seit ${start.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`
+            : `Bewegung am letzten Spieleabend, ${ende.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" })}`);
     }
 
     /** Rang als "Gold IV" (in der Farbe des Rangs) + "45 LP", in den Placements mit Fortschritt. */
@@ -1750,7 +2072,7 @@
     const SEITEN = { BLUE: "Blue Side", RED: "Red Side" };
     let pcAnfrage = 0;   // verhindert, dass eine langsame alte Antwort eine neuere Karte überschreibt
 
-    const winRateText = (wins, games) => games > 0 ? (wins / games * 100).toFixed(1) + " %" : "–";
+    const winRateText = (wins, games) => games > 0 ? prozent(wins / games) : "–";
 
     async function zeigeSpielerkarte(p) {
         const dialog = document.getElementById("playerCard");
@@ -1766,16 +2088,26 @@
         if (!dialog.open) dialog.showModal();
 
         const anfrage = ++pcAnfrage;
+        // Für Erzfeind und Bestes Duo; ein Fehler hier lässt die Karte sonst unberührt
+        const konstellationen = fetch(api(`/profiles/${p.id}/constellations`), { cache: "no-cache" })
+            .then(r => r.ok ? r.json() : null)
+            .catch(() => null);
         try {
             const res = await fetch(api(`/profiles/${p.id}/stats`), { cache: "no-cache" });
             if (!res.ok) throw new Error("HTTP " + res.status);
             const stats = await res.json();
             if (anfrage !== pcAnfrage) return;
             rendereSpielerkarte(p, stats);
+            const daten = await konstellationen;
+            if (anfrage !== pcAnfrage || !daten) return;
+            rendereRivalen(daten);
         } catch (e) {
             if (anfrage !== pcAnfrage) return;
             console.warn("Spielerkarte konnte nicht geladen werden", e);
-            body.innerHTML = `<p class="pc-error">Statistik konnte nicht geladen werden.</p>`;
+            const fehler = document.createElement("p");
+            fehler.className = "pc-error";
+            fehler.append(fehlerMitRetry("Statistik konnte nicht geladen werden.", () => zeigeSpielerkarte(p)));
+            body.replaceChildren(fehler);
         }
     }
 
@@ -1807,7 +2139,10 @@
             if (anfrage !== pcAnfrage) return;
             console.warn("Mit & Gegen konnte nicht geladen werden", e);
             pcMitGegenGeladen = false;   // beim nächsten Klick auf den Tab erneut versuchen
-            panel.innerHTML = `<p class="pc-error">Statistik konnte nicht geladen werden.</p>`;
+            const fehler = document.createElement("p");
+            fehler.className = "pc-error";
+            fehler.append(fehlerMitRetry("Statistik konnte nicht geladen werden.", () => ladeMitGegen(p)));
+            panel.replaceChildren(fehler);
         }
     }
 
@@ -1887,7 +2222,9 @@
         const offen = new Set([...panel.querySelectorAll("details[open]")].map(d => d.dataset.id));
         panel.replaceChildren();
         if (daten.trackedGames === 0) {
-            panel.innerHTML = `<p class="pc-note">Noch keine Spiele mit Rolle/Seite erfasst. Trage ältere Spiele über „Alte Spiele nachtragen“ im Leaderboard nach.</p>`;
+            panel.innerHTML = STATIC_MODE
+                ? `<p class="pc-note">Noch keine Spiele mit Rolle/Seite erfasst.</p>`
+                : `<p class="pc-note">Noch keine Spiele mit Rolle/Seite erfasst. Trage ältere Spiele über „Alte Spiele nachtragen“ im Leaderboard nach.</p>`;
             return;
         }
 
@@ -2005,6 +2342,11 @@
                 summary.appendChild(d);
             });
         body.appendChild(summary);
+        const geschichte = kartenGeschichte(p);
+        if (geschichte) body.appendChild(geschichte);
+        const rivalen = document.createElement("div");
+        rivalen.id = "pcRivalen";
+        body.appendChild(rivalen);
 
         const rollen = ROLLEN_KEYS.map((key, i) => {
             const s = stats.roles.find(r => r.key === key) || { wins: 0, losses: 0 };
@@ -2026,6 +2368,77 @@
                 ? `${ohneDaten} ältere ${ohneDaten === 1 ? "Spiel" : "Spiele"} ohne Rolle/Seite sind hier nicht enthalten.`
                 : "Win% pro Rolle und Seite aus allen gewerteten Spielen.";
         body.appendChild(note);
+    }
+
+    /** Form groß, Serie und was der Spieler am letzten Abend bewegt hat. */
+    function kartenGeschichte(p) {
+        const form = formEl(p);
+        if (!form) return null;
+        const section = mgAbschnitt("Form");
+        const zeile = document.createElement("div");
+        zeile.className = "pc-form";
+        zeile.append(form);
+        const serie = serieEl(p);
+        if (serie) zeile.append(serie);
+        section.append(zeile);
+
+        const bewegung = bewegungEl(p), lpHeute = lpHeuteEl(p);
+        if (bewegung || lpHeute) {
+            const abend = document.createElement("div");
+            abend.className = "pc-abend";
+            const k = document.createElement("span");
+            k.className = "k";
+            k.textContent = abendIstHeute(p.story) ? "Heute" : "Letzter Abend";
+            abend.append(k);
+            if (lpHeute) abend.append(lpHeute);
+            if (bewegung) abend.append(bewegung);
+            section.append(abend);
+        }
+        return section;
+    }
+
+    /** Ab so vielen gemeinsamen Spielen gibt es Erzfeind und Bestes Duo. */
+    const RIVALEN_MIN_SPIELE = 3;
+
+    /** Erzfeind (am häufigsten gegen ihn verloren) und Bestes Duo (beste Win% zusammen), je ab 3 Spielen. */
+    function rendereRivalen(daten) {
+        const ziel = document.getElementById("pcRivalen");
+        if (!ziel) return;
+        const genug = x => x.wins + x.losses >= RIVALEN_MIN_SPIELE;
+        const rate = x => x.wins / (x.wins + x.losses);
+        const erzfeind = daten.opponents.filter(genug)
+            .sort((a, b) => b.losses - a.losses || rate(a) - rate(b) || b.wins + b.losses - a.wins - a.losses)[0];
+        const duo = daten.teammates.filter(genug)
+            .sort((a, b) => rate(b) - rate(a) || b.wins + b.losses - a.wins - a.losses)[0];
+        const zeilen = [];
+        if (erzfeind && erzfeind.losses > erzfeind.wins) zeilen.push(["Erzfeind", erzfeind]);
+        if (duo && duo.wins > duo.losses) zeilen.push(["Bestes Duo", duo]);
+        if (zeilen.length === 0) return;
+
+        const section = mgAbschnitt("Rivalen");
+        zeilen.forEach(([label, x]) => {
+            const row = document.createElement("div");
+            row.className = "pc-rival";
+            const k = document.createElement("span");
+            k.className = "k";
+            k.textContent = label;
+            const name = document.createElement("button");
+            name.type = "button";
+            name.className = "lb-name";
+            name.textContent = x.name;
+            name.title = "Spielerkarte öffnen";
+            const spieler = lbDaten.find(d => d.id === x.profileId);
+            if (spieler) name.addEventListener("click", () => zeigeSpielerkarte(spieler));
+            else name.disabled = true;
+            const rec = document.createElement("span");
+            rec.className = "rec";
+            rec.innerHTML = `<span class="w"></span> <span class="l"></span>`;
+            rec.querySelector(".w").textContent = x.wins + " W";
+            rec.querySelector(".l").textContent = x.losses + " L";
+            row.append(k, name, rec);
+            section.append(row);
+        });
+        ziel.replaceChildren(section);
     }
 
     /** Abschnitt mit einer Zeile pro Rolle bzw. Seite: Name, Win%-Balken, Anzahl Spiele, Win%. */
@@ -2467,23 +2880,10 @@
     }
 
     // ---------- NUR-LESE-ANSICHT (GitHub Pages) ----------
-    async function zeigeStand() {
-        try {
-            const { generatedAt } = await fetch("data/meta.json", { cache: "no-cache" }).then(r => r.json());
-            const stand = new Date(generatedAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
-            const el = document.getElementById("lbStand");
-            el.textContent = "Stand: " + stand;
-            el.hidden = false;
-        } catch (e) {
-            console.warn("Stand des Snapshots konnte nicht geladen werden", e);
-        }
-    }
-
     if (STATIC_MODE) {
         document.body.classList.add("static-mode");
         document.title = "Leaderboard – Team Generator";
         zeigeLeaderboard();
-        zeigeStand();
     }
 </script>
 

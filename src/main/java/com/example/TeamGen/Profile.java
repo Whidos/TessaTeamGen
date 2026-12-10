@@ -48,6 +48,10 @@ public class Profile {
     @Transient
     private String apexTier;
 
+    /** Form, Serie und Bewegung am letzten Spieleabend; von {@link ProfileService#findAll} gesetzt. */
+    @Transient
+    private ProfileService.PlayerStory story;
+
     protected Profile() {
         // für JPA
     }
@@ -81,6 +85,9 @@ public class Profile {
     /** Grandmaster/Challenger oder {@code null}. Hängt von der Platzierung ab, wird daher nicht gespeichert. */
     void setApexTier(String apexTier) { this.apexTier = apexTier; }
     public int getGamesPlayed() { return wins + losses; }
+
+    public ProfileService.PlayerStory getStory() { return story; }
+    void setStory(ProfileService.PlayerStory story) { this.story = story; }
 
     /** Noch ausstehende Placement-Spiele (0 = Placements abgeschlossen). */
     public int getPlacementGamesLeft() {
